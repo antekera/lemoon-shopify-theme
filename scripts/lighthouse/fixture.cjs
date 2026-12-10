@@ -47,7 +47,7 @@ function verifyFixture(data, c) {
     const image = p.images.nodes[0];
     for (const [key,value] of Object.entries({width:expected.image.width,height:expected.image.height,altText:expected.image.alt})) equal(`image.${key}`,value,image[key],handle);
     equal('localImage.sha256',expected.image.sha256,hash(fs.readFileSync(path.join(fixtureDir,expected.image.file))),handle);
-    images.push({url:image.url,pixelSha256:expected.image.pixelSha256,width:expected.image.width,height:expected.image.height});
+    images.push({url:image.url,product:handle,pixelSha256:expected.image.pixelSha256,width:expected.image.width,height:expected.image.height});
   }
   equal('localSettings.sha256',m.settingsSha256,hash(fs.readFileSync(path.join(fixtureDir,'settings.json'))));
   return images;
@@ -68,17 +68,30 @@ async function verifyRemoteFixture(c, graphql, fetchImage = fetch) {
     const url = new URL(image.url);
     if (url.protocol !== 'https:' || url.hostname !== 'cdn.shopify.com') mismatch('image.origin','https://cdn.shopify.com',url.origin);
     url.search = '';
-    const response = await fetchImage(url, {signal:AbortSignal.timeout(60000),redirect:'error'});
-    if (!response.ok) mismatch('image.httpStatus',200,response.status);
-    verifyImage(Buffer.from(await response.arrayBuffer()),image);
+    let response, bytes;
+    try {
+      response = await fetchImage(url, {signal:AbortSignal.timeout(60000),redirect:'error'});
+      if (response.ok) bytes = Buffer.from(await response.arrayBuffer());
+    } catch {
+      mismatch('image.fetch','completed HTTPS response','network or body read failed',image.product);
+    }
+    if (!response.ok) mismatch('image.httpStatus',200,response.status,image.product);
+    verifyImage(bytes,image);
   }
 }
 function verifyImage(bytes, expected) {
   // Shopify may insert metadata/recompress PNGs. Decode with the locked decoder and
   // compare exact RGBA pixels; never enroll an unknown CDN hash during a gate run.
   const {PNG} = require('pngjs');
-  if (bytes.length < 24 || bytes.length > 5*1024*1024 || bytes.readUInt32BE(16) !== expected.width || bytes.readUInt32BE(20) !== expected.height) throw Error('Synthetic image dimensions/size mismatch');
-  const decoded = PNG.sync.read(bytes,{checkCRC:true});
-  if (decoded.width !== expected.width || decoded.height !== expected.height || hash(decoded.data) !== expected.pixelSha256) throw Error('Synthetic image pixels mismatch');
+  if (bytes.length < 24 || bytes.length > 5*1024*1024) mismatch('image.byteLength','24..5242880',bytes.length,expected.product);
+  equal('image.signature','89504e470d0a1a0a',bytes.subarray(0,8).toString('hex'),expected.product);
+  equal('image.width',expected.width,bytes.readUInt32BE(16),expected.product);
+  equal('image.height',expected.height,bytes.readUInt32BE(20),expected.product);
+  let decoded;
+  try { decoded = PNG.sync.read(bytes,{checkCRC:true}); }
+  catch { mismatch('image.decode','valid PNG with matching CRC','invalid PNG',expected.product); }
+  equal('image.decodedWidth',expected.width,decoded.width,expected.product);
+  equal('image.decodedHeight',expected.height,decoded.height,expected.product);
+  equal('image.pixelSha256',expected.pixelSha256,hash(decoded.data),expected.product);
 }
 module.exports = {manifest, verifyFixture, verifyRemoteFixture, verifyImage, fixtureDir};

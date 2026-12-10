@@ -58,7 +58,7 @@ test('image verification accepts metadata/recompression and rejects changed pixe
   const recompressed=PNG.sync.write(decoded,{deflateLevel:1});
   assert.notDeepEqual(recompressed,bytes);verifyImage(recompressed,expected);
   decoded.data[0] ^= 1;
-  assert.throws(() => verifyImage(PNG.sync.write(decoded),expected),/pixels mismatch/);
+  assert.throws(() => verifyImage(PNG.sync.write(decoded),expected),error => error.diagnostic?.field === 'image.pixelSha256');
 });
 
 test('median selector supports Lighthouse 11 missing interactive but rejects missing FCP', t => {
