@@ -39,8 +39,9 @@
   <template data-plp-style-options data-dictionary-complete="{% if style_dictionary_count != blank and style_dictionary_count <= 50 %}true{% else %}false{% endif %}">
     {%- assign style_groups = 'color,finish,pattern,transparency,use,presence' | split: ',' -%}
     {%- for trait in metaobjects.lemoon_style_trait.values limit: 50 -%}
-      {%- if style_groups contains trait.group.value -%}
-        {%- assign style_param = 'filter.v.m.custom.style_filter_' | append: trait.group.value -%}
+      {%- capture trait_axis -%}{%- render 'lemoon-style-trait-axis', trait: trait -%}{%- endcapture -%}
+      {%- if style_groups contains trait_axis -%}
+        {%- assign style_param = 'filter.v.m.custom.style_filter_' | append: trait_axis -%}
         {%- assign style_filter = collection.filters | where: 'param_name', style_param | first -%}
         {%- if style_filter != blank and trait.label.value != blank -%}
           <facet-remove data-plp-supplemental><a class="lemoon-filter-pill" data-filter-param="{{ style_param | escape }}" data-filter-value="gid://shopify/Metaobject/{{ trait.system.id }}"><span>{{ style_filter.label | escape }}: {{ trait.label.value | escape }}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg><span class="visually-hidden">{{ 'products.facets.clear_filter' | t }}</span></a></facet-remove>

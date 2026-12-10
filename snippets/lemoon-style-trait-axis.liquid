@@ -1,0 +1,17 @@
+{%- comment -%}
+  Pure compatibility projection for the existing native style_filter_* axes.
+  Input: trait (lemoon_style_trait metaobject). Capture the rendered axis.
+  Only these five stable codes moved to color; all other groups remain unchanged.
+{%- endcomment -%}
+{%- liquid
+  assign axis = trait.group.value
+  if axis == 'color'
+    case trait.code.value
+      when 'plain', 'tortoise'
+        assign axis = 'pattern'
+      when 'opaque', 'translucent', 'transparent'
+        assign axis = 'transparency'
+    endcase
+  endif
+  echo axis
+-%}

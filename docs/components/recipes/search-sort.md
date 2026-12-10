@@ -59,3 +59,5 @@ Esto requiere JavaScript para las referencias omitidas por Shopify; sin JavaScri
 ### Respuestas de caché y estado confirmado
 
 `lemoon:facets-updated` incluye `requestId` y `searchParams` de la respuesta aceptada. La PLP sincroniza los chips con esos parámetros: una respuesta desde caché puede terminar antes de actualizarse la URL del navegador. Los renders iniciales y la recuperación de error conservan el fallback a la URL vigente; no se cambia el orden de historial ni la protección de respuestas obsoletas.
+
+El diccionario complementario comparte `lemoon-style-trait-axis` con el quiz: proyecta solo los cinco códigos de patrón/transparencia movidos a `group=color` a sus parámetros nativos originales. Mantiene IDs, etiquetas escapadas y filtro expuesto; no crea facetas ni cambia el filtrado Shopify. Ver contrato en [catalogue-states](catalogue-states.md).
