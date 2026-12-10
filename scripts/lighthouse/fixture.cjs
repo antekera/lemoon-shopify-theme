@@ -47,7 +47,11 @@ function verifyFixture(data, c) {
     const image = p.images.nodes[0];
     for (const [key,value] of Object.entries({width:expected.image.width,height:expected.image.height,altText:expected.image.alt})) equal(`image.${key}`,value,image[key],handle);
     equal('localImage.sha256',expected.image.sha256,hash(fs.readFileSync(path.join(fixtureDir,expected.image.file))),handle);
-    images.push({url:image.url,product:handle,pixelSha256:expected.image.pixelSha256,width:expected.image.width,height:expected.image.height});
+    equal('media.count',1,p.media?.nodes?.length,handle);
+    const media = p.media.nodes[0];
+    if (!image.id || media.image?.id !== image.id) mismatch('media.image.id','same product image ID','missing or different image ID',handle);
+    if (!media.originalSource?.url) mismatch('media.originalSource','present',null,handle);
+    images.push({url:media.originalSource.url,product:handle,pixelSha256:expected.image.pixelSha256,width:expected.image.width,height:expected.image.height});
   }
   equal('localSettings.sha256',m.settingsSha256,hash(fs.readFileSync(path.join(fixtureDir,'settings.json'))));
   return images;
@@ -59,15 +63,17 @@ async function verifyRemoteFixture(c, graphql, fetchImage = fetch) {
       lens: metafield(namespace: "custom", key: "lens_compatible") { type value }
       fixture: metafield(namespace: "custom", key: "lighthouse_fixture") { type value }
       variants(first: 3) { nodes { title price sku compareAtPrice taxable inventoryPolicy inventoryItem { tracked requiresShipping } } }
-      images(first: 2) { nodes { url width height altText } }
+      images(first: 2) { nodes { id url width height altText } }
+      media(first: 2) { nodes { ... on MediaImage { image { id } originalSource { url } } } }
     } }
     collectionByHandle(handle: $collection) { handle title sortOrder products(first: 13) { nodes { handle } } }
   }`, {collection:c.collection});
   for (const [key,value] of Object.entries({id:`gid://shopify/Shop/${manifest.shopId}`,myshopifyDomain:c.store,currencyCode:'CLP'})) equal(`shop.${key}`,value,data.shop[key]);
   for (const image of verifyFixture(data,c)) {
     const url = new URL(image.url);
-    if (url.protocol !== 'https:' || url.hostname !== 'cdn.shopify.com') mismatch('image.origin','https://cdn.shopify.com',url.origin);
-    url.search = '';
+    if (url.protocol !== 'https:' || url.hostname !== 'cdn.shopify.com' || url.port || url.username || url.password) mismatch('image.origin','https://cdn.shopify.com',url.origin,image.product);
+    // originalSource is short-lived and signed; preserve its authentication query.
+    // The processed Image.url can negotiate JPEG even with Accept: image/png.
     let response, bytes;
     try {
       response = await fetchImage(url, {headers:{Accept:'image/png'},signal:AbortSignal.timeout(60000),redirect:'error'});

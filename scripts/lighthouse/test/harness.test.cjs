@@ -81,7 +81,7 @@ test('artifact exporter refuses symlinks', t => {
   assert.throws(() => exportArtifacts(path.join(dir,'raw'),path.join(dir,'out'),[]),/symlink/);
 });
 function fixtureData() {
-  return {products:{nodes:manifest.products.map(p => ({...p,onlineStoreUrl:null,publishedAt:'2026-01-01T00:00:00Z',lens:p.metafields['custom.lens_compatible'],fixture:p.metafields['custom.lighthouse_fixture'],variants:{nodes:p.variants.map(v => ({...v,inventoryPolicy:'CONTINUE',inventoryItem:{tracked:false,requiresShipping:true},taxable:false,compareAtPrice:null}))},images:{nodes:[{url:'https://cdn.shopify.com/'+p.image.file,width:p.image.width,height:p.image.height,altText:p.image.alt}]}}))},collectionByHandle:{...manifest.collection,products:{nodes:manifest.collection.productHandles.map(handle => ({handle}))}}};
+  return {products:{nodes:manifest.products.map(p => ({...p,onlineStoreUrl:null,publishedAt:'2026-01-01T00:00:00Z',lens:p.metafields['custom.lens_compatible'],fixture:p.metafields['custom.lighthouse_fixture'],variants:{nodes:p.variants.map(v => ({...v,inventoryPolicy:'CONTINUE',inventoryItem:{tracked:false,requiresShipping:true},taxable:false,compareAtPrice:null}))},media:{nodes:[{image:{id:p.handle},originalSource:{url:'https://cdn.shopify.com/original/'+p.image.file+'?signature=private-test-signature'}}]},images:{nodes:[{id:p.handle,url:'https://cdn.shopify.com/'+p.image.file,width:p.image.width,height:p.image.height,altText:p.image.alt}]}}))},collectionByHandle:{...manifest.collection,products:{nodes:manifest.collection.productHandles.map(handle => ({handle}))}}};
 }
 test('12-product fixture verifies membership, price, variant, metadata and checksums; rejects drift', () => {
   assert.equal(verifyFixture(fixtureData(),lab).length,12);
@@ -124,6 +124,8 @@ test('remote query projects Online Store publication and validates protected pro
     const graphql=async (query,variables) => {
       queries++;
       assert.deepEqual(variables,{collection:lab.collection});
+      assert.match(query,/originalSource\s*\{\s*url/);
+      assert.match(query,/image\s*\{\s*id/);
       // Return publishedAt only when the real outgoing products projection requests it.
       const scalars=new Set(query.match(/products\(first:\s*13\)\s*\{\s*nodes\s*\{([^{}]+)/)[1].match(/\w+/g));
       const data=fixtureData();
@@ -134,6 +136,9 @@ test('remote query projects Online Store publication and validates protected pro
     const fetchImage=async (url,options) => {
       images++;
       assert.deepEqual(options.headers,{Accept:'image/png'});
+      assert.equal(url.searchParams.get('signature'),'private-test-signature');
+      assert.ok(url.pathname.startsWith('/original/'));
+      assert.equal(options.redirect,'error');
       const bytes=fs.readFileSync(path.join(fixtureDir,path.basename(url.pathname)));
       return {ok:true,arrayBuffer:async () => bytes};
     };
@@ -177,6 +182,17 @@ test('image verification failures retain bounded diagnostics without response bo
       assert.equal(diagnostic.product,'lighthouse-frame');
       assert.ok(!JSON.stringify(diagnostic).includes('private response body'));return true;
     });
+  }
+});
+test('original image verification rejects absent or unrelated source media before download', () => {
+  for (const mutate of [
+    p => {delete p.media;},
+    p => {p.media.nodes.push(p.media.nodes[0]);},
+    p => {p.media.nodes[0].image.id='another-image';},
+    p => {p.media.nodes[0].originalSource=null;}
+  ]) {
+    const data=fixtureData();mutate(data.products.nodes[0]);
+    assert.throws(() => verifyFixture(data,lab),error => error.diagnostic?.field.startsWith('media.'));
   }
 });
 test('staging excludes commercial settings and credentials, preserves hero and maps home collections', t => {
