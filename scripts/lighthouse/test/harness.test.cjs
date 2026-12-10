@@ -81,11 +81,11 @@ test('artifact exporter refuses symlinks', t => {
   assert.throws(() => exportArtifacts(path.join(dir,'raw'),path.join(dir,'out'),[]),/symlink/);
 });
 function fixtureData() {
-  return {products:{nodes:manifest.products.map(p => ({...p,onlineStoreUrl:null,publishedAt:'2026-01-01T00:00:00Z',lens:p.metafields['custom.lens_compatible'],fixture:p.metafields['custom.lighthouse_fixture'],variants:{nodes:p.variants.map(v => ({...v,inventoryPolicy:'CONTINUE',inventoryItem:{tracked:false,requiresShipping:true},taxable:false,compareAtPrice:null}))},images:{nodes:[{url:'https://cdn.shopify.com/'+p.image.file,width:p.image.width,height:p.image.height,altText:p.image.alt}]}}))},collectionByHandle:{...manifest.collection,products:{nodes:manifest.collection.productHandles.map(handle => ({handle}))}}};
+  return {products:{nodes:manifest.products.map(p => ({...p,onlineStoreUrl:null,publishedAt:'2026-01-01T00:00:00Z',lens:p.metafields['custom.lens_compatible'],fixture:p.metafields['custom.lighthouse_fixture'],variants:{nodes:p.variants.map(v => ({...v,inventoryPolicy:'CONTINUE',inventoryItem:{tracked:false,requiresShipping:true},taxable:false,compareAtPrice:null}))},media:{nodes:[{__typename:'MediaImage',id:p.handle,image:{width:p.image.width,height:p.image.height,altText:p.image.alt},originalSource:{url:'https://cdn.shopify.com/original/'+p.image.file+'?signature=private-test-signature'}}]}}))},collectionByHandle:{...manifest.collection,products:{nodes:manifest.collection.productHandles.map(handle => ({handle}))}}};
 }
 test('12-product fixture verifies membership, price, variant, metadata and checksums; rejects drift', () => {
   assert.equal(verifyFixture(fixtureData(),lab).length,12);
-  for (const mutate of [d => d.products.nodes.pop(),d => d.collectionByHandle.products.nodes.pop(),d => {d.products.nodes[0].variants.nodes=[{...d.products.nodes[0].variants.nodes[0],price:'1.00'}];},d => {d.products.nodes[0].lens={value:'false',type:'boolean'};},d => {d.products.nodes[0].images.nodes[0].width=1;}]) {
+  for (const mutate of [d => d.products.nodes.pop(),d => d.collectionByHandle.products.nodes.pop(),d => {d.products.nodes[0].variants.nodes=[{...d.products.nodes[0].variants.nodes[0],price:'1.00'}];},d => {d.products.nodes[0].lens={value:'false',type:'boolean'};},d => {d.products.nodes[0].media.nodes[0].image.width=1;}]) {
     const data=fixtureData();mutate(data);assert.throws(() => verifyFixture(data,lab),/fixture|mismatch/);
   }
 });
@@ -124,6 +124,9 @@ test('remote query projects Online Store publication and validates protected pro
     const graphql=async (query,variables) => {
       queries++;
       assert.deepEqual(variables,{collection:lab.collection});
+      assert.match(query,/originalSource\s*\{\s*url/);
+      assert.match(query,/MediaImage\s*\{\s*id\s+image\s*\{/);
+      assert.ok(!query.includes('images(first:'));
       // Return publishedAt only when the real outgoing products projection requests it.
       const scalars=new Set(query.match(/products\(first:\s*13\)\s*\{\s*nodes\s*\{([^{}]+)/)[1].match(/\w+/g));
       const data=fixtureData();
@@ -131,8 +134,12 @@ test('remote query projects Online Store publication and validates protected pro
       for (const product of data.products.nodes) if (!scalars.has('publishedAt')) delete product.publishedAt;
       return {...data,shop:{id:'gid://shopify/Shop/'+manifest.shopId,myshopifyDomain:lab.store,currencyCode:'CLP'}};
     };
-    const fetchImage=async url => {
+    const fetchImage=async (url,options) => {
       images++;
+      assert.deepEqual(options.headers,{Accept:'image/png'});
+      assert.equal(url.searchParams.get('signature'),'private-test-signature');
+      assert.ok(url.pathname.startsWith('/original/'));
+      assert.equal(options.redirect,'error');
       const bytes=fs.readFileSync(path.join(fixtureDir,path.basename(url.pathname)));
       return {ok:true,arrayBuffer:async () => bytes};
     };
@@ -156,6 +163,54 @@ test('fixture failure retains the exact nonsecret field and expected/actual valu
     }
   }),/fixture mismatch/);
   assert.equal(exported,true);
+});
+test('image verification failures retain bounded diagnostics without response bodies', async () => {
+  const {verifyRemoteFixture,verifyImage,fixtureDir}=require('../fixture.cjs');
+  const {fixtureDiagnostic}=require('../artifacts.cjs');
+  const expected={...manifest.products[0].image,product:'lighthouse-frame'};
+  const bytes=fs.readFileSync(path.join(fixtureDir,expected.file));
+  for (const [input,field] of [[Buffer.alloc(2),'image.byteLength'],[Buffer.alloc(24),'image.signature'],[Buffer.from(bytes),'image.width'],[bytes,'image.pixelSha256']]) {
+    if (field === 'image.width') input.writeUInt32BE(1,16);
+    assert.throws(() => verifyImage(input,field === 'image.pixelSha256' ? {...expected,pixelSha256:'0'.repeat(64)} : expected),error => {
+      const diagnostic=fixtureDiagnostic(error,[]);
+      assert.equal(diagnostic.field,field);assert.equal(diagnostic.product,'lighthouse-frame');return true;
+    });
+  }
+  for (const fetchImage of [async () => {throw Error('private response body');},async () => ({ok:false,status:429})]) {
+    await assert.rejects(verifyRemoteFixture(lab,async () => ({...fixtureData(),shop:{id:'gid://shopify/Shop/'+manifest.shopId,myshopifyDomain:lab.store,currencyCode:'CLP'}}),fetchImage),error => {
+      const diagnostic=fixtureDiagnostic(error,[]);
+      assert.ok(['image.fetch','image.httpStatus'].includes(diagnostic.field));
+      assert.equal(diagnostic.product,'lighthouse-frame');
+      assert.ok(!JSON.stringify(diagnostic).includes('private response body'));return true;
+    });
+  }
+});
+test('original image verification rejects absent, extra or non-image source media before download', () => {
+  for (const mutate of [
+    p => {delete p.media;},
+    p => {p.media.nodes.push(p.media.nodes[0]);},
+    p => {p.media.nodes[0].__typename='Video';},
+    p => {p.media.nodes[0].originalSource=null;}
+  ]) {
+    const data=fixtureData();mutate(data.products.nodes[0]);
+    assert.throws(() => verifyFixture(data,lab),error => error.diagnostic?.field.startsWith('media.'));
+  }
+});
+test('original source permits only exact Shopify hosts over HTTPS without redirects or credentials', async () => {
+  const {verifyRemoteFixture,fixtureDir}=require('../fixture.cjs');
+  for (const origin of ['https://cdn.shopify.com','https://shopify-shop-assets.storage.googleapis.com',
+    'http://shopify-shop-assets.storage.googleapis.com','https://shopify-shop-assets.storage.googleapis.com.evil.test',
+    'https://other-bucket.storage.googleapis.com','https://cdn.shopify.com:8443','https://user:pass@cdn.shopify.com']) {
+    const data=fixtureData();
+    for (const p of data.products.nodes) p.media.nodes[0].originalSource.url=origin+'/original/'+manifest.products.find(m => m.handle === p.handle).image.file+'?signature=private-test-signature';
+    let downloads=0;
+    const run=verifyRemoteFixture(lab,async () => ({...data,shop:{id:'gid://shopify/Shop/'+manifest.shopId,myshopifyDomain:lab.store,currencyCode:'CLP'}}),async (url,options) => {
+      downloads++;assert.equal(options.redirect,'error');assert.equal(url.searchParams.get('signature'),'private-test-signature');
+      return {ok:true,arrayBuffer:async () => fs.readFileSync(path.join(fixtureDir,path.basename(url.pathname)))};
+    });
+    if (['https://cdn.shopify.com','https://shopify-shop-assets.storage.googleapis.com'].includes(origin)) {await run;assert.equal(downloads,12);}
+    else {await assert.rejects(run,error => error.diagnostic?.field === 'image.origin');assert.equal(downloads,0);}
+  }
 });
 test('staging excludes commercial settings and credentials, preserves hero and maps home collections', t => {
   const dir=temp(t), source=path.join(dir,'source'), target=path.join(dir,'target');
