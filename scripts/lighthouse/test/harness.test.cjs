@@ -196,6 +196,22 @@ test('original image verification rejects absent, extra or non-image source medi
     assert.throws(() => verifyFixture(data,lab),error => error.diagnostic?.field.startsWith('media.'));
   }
 });
+test('original source permits only exact Shopify hosts over HTTPS without redirects or credentials', async () => {
+  const {verifyRemoteFixture,fixtureDir}=require('../fixture.cjs');
+  for (const origin of ['https://cdn.shopify.com','https://shopify-shop-assets.storage.googleapis.com',
+    'http://shopify-shop-assets.storage.googleapis.com','https://shopify-shop-assets.storage.googleapis.com.evil.test',
+    'https://other-bucket.storage.googleapis.com','https://cdn.shopify.com:8443','https://user:pass@cdn.shopify.com']) {
+    const data=fixtureData();
+    for (const p of data.products.nodes) p.media.nodes[0].originalSource.url=origin+'/original/'+manifest.products.find(m => m.handle === p.handle).image.file+'?signature=private-test-signature';
+    let downloads=0;
+    const run=verifyRemoteFixture(lab,async () => ({...data,shop:{id:'gid://shopify/Shop/'+manifest.shopId,myshopifyDomain:lab.store,currencyCode:'CLP'}}),async (url,options) => {
+      downloads++;assert.equal(options.redirect,'error');assert.equal(url.searchParams.get('signature'),'private-test-signature');
+      return {ok:true,arrayBuffer:async () => fs.readFileSync(path.join(fixtureDir,path.basename(url.pathname)))};
+    });
+    if (['https://cdn.shopify.com','https://shopify-shop-assets.storage.googleapis.com'].includes(origin)) {await run;assert.equal(downloads,12);}
+    else {await assert.rejects(run,error => error.diagnostic?.field === 'image.origin');assert.equal(downloads,0);}
+  }
+});
 test('staging excludes commercial settings and credentials, preserves hero and maps home collections', t => {
   const dir=temp(t), source=path.join(dir,'source'), target=path.join(dir,'target');
   fs.mkdirSync(path.join(source,'config'),{recursive:true});fs.mkdirSync(path.join(source,'templates'));fs.writeFileSync(path.join(source,'config/settings_data.json'),'commercial');fs.writeFileSync(path.join(source,'.env'),'secret');

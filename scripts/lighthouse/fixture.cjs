@@ -70,7 +70,8 @@ async function verifyRemoteFixture(c, graphql, fetchImage = fetch) {
   for (const [key,value] of Object.entries({id:`gid://shopify/Shop/${manifest.shopId}`,myshopifyDomain:c.store,currencyCode:'CLP'})) equal(`shop.${key}`,value,data.shop[key]);
   for (const image of verifyFixture(data,c)) {
     const url = new URL(image.url);
-    if (url.protocol !== 'https:' || url.hostname !== 'cdn.shopify.com' || url.port || url.username || url.password) mismatch('image.origin','https://cdn.shopify.com',url.origin,image.product);
+    const sourceHosts = ['cdn.shopify.com','shopify-shop-assets.storage.googleapis.com'];
+    if (url.protocol !== 'https:' || !sourceHosts.includes(url.hostname) || url.port || url.username || url.password) mismatch('image.origin','approved Shopify original source host',url.origin,image.product);
     // originalSource is short-lived and signed; preserve its authentication query.
     // The processed Image.url can negotiate JPEG even with Accept: image/png.
     let response, bytes;
