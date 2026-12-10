@@ -155,7 +155,8 @@
           "dictionaryComplete": {% if paginate.pages > 1 %}false{% else %}true{% endif %},
           "traits": [
             {%- for trait in metaobjects.lemoon_style_trait.values -%}
-              { "id": {{ trait.system.id | prepend: 'gid://shopify/Metaobject/' | json }}, "group": {{ trait.group.value | json | replace: '<', json_less_than }}, "code": {{ trait.code.value | json | replace: '<', json_less_than }} }{% unless forloop.last %},{% endunless %}
+              {%- capture trait_axis -%}{%- render 'lemoon-style-trait-axis', trait: trait -%}{%- endcapture -%}
+              { "id": {{ trait.system.id | prepend: 'gid://shopify/Metaobject/' | json }}, "group": {{ trait_axis | json | replace: '<', json_less_than }}, "code": {{ trait.code.value | json | replace: '<', json_less_than }} }{% unless forloop.last %},{% endunless %}
             {%- endfor -%}
           ]
         }
