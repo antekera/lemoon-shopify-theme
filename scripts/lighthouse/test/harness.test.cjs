@@ -131,8 +131,9 @@ test('remote query projects Online Store publication and validates protected pro
       for (const product of data.products.nodes) if (!scalars.has('publishedAt')) delete product.publishedAt;
       return {...data,shop:{id:'gid://shopify/Shop/'+manifest.shopId,myshopifyDomain:lab.store,currencyCode:'CLP'}};
     };
-    const fetchImage=async url => {
+    const fetchImage=async (url,options) => {
       images++;
+      assert.deepEqual(options.headers,{Accept:'image/png'});
       const bytes=fs.readFileSync(path.join(fixtureDir,path.basename(url.pathname)));
       return {ok:true,arrayBuffer:async () => bytes};
     };

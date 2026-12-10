@@ -70,7 +70,7 @@ async function verifyRemoteFixture(c, graphql, fetchImage = fetch) {
     url.search = '';
     let response, bytes;
     try {
-      response = await fetchImage(url, {signal:AbortSignal.timeout(60000),redirect:'error'});
+      response = await fetchImage(url, {headers:{Accept:'image/png'},signal:AbortSignal.timeout(60000),redirect:'error'});
       if (response.ok) bytes = Buffer.from(await response.arrayBuffer());
     } catch {
       mismatch('image.fetch','completed HTTPS response','network or body read failed',image.product);
