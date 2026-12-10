@@ -43,13 +43,13 @@ function verifyFixture(data, c) {
     }
     const variants = p.variants.nodes.map(v => ({title:v.title,price:String(Number(v.price)),sku:v.sku})).sort((a,b) => a.sku.localeCompare(b.sku));
     equal('product.variants',expected.variants.map(v => ({...v,price:String(Number(v.price))})).sort((a,b) => a.sku.localeCompare(b.sku)),variants,handle);
-    equal('images.count',1,p.images.nodes.length,handle);
-    const image = p.images.nodes[0];
-    for (const [key,value] of Object.entries({width:expected.image.width,height:expected.image.height,altText:expected.image.alt})) equal(`image.${key}`,value,image[key],handle);
-    equal('localImage.sha256',expected.image.sha256,hash(fs.readFileSync(path.join(fixtureDir,expected.image.file))),handle);
     equal('media.count',1,p.media?.nodes?.length,handle);
     const media = p.media.nodes[0];
-    if (!image.id || media.image?.id !== image.id) mismatch('media.image.id','same product image ID','missing or different image ID',handle);
+    equal('media.type','MediaImage',media.__typename,handle);
+    if (!media.id || !media.image) mismatch('media.image','present',null,handle);
+    const image = media.image;
+    for (const [key,value] of Object.entries({width:expected.image.width,height:expected.image.height,altText:expected.image.alt})) equal(`image.${key}`,value,image[key],handle);
+    equal('localImage.sha256',expected.image.sha256,hash(fs.readFileSync(path.join(fixtureDir,expected.image.file))),handle);
     if (!media.originalSource?.url) mismatch('media.originalSource','present',null,handle);
     images.push({url:media.originalSource.url,product:handle,pixelSha256:expected.image.pixelSha256,width:expected.image.width,height:expected.image.height});
   }
@@ -63,8 +63,7 @@ async function verifyRemoteFixture(c, graphql, fetchImage = fetch) {
       lens: metafield(namespace: "custom", key: "lens_compatible") { type value }
       fixture: metafield(namespace: "custom", key: "lighthouse_fixture") { type value }
       variants(first: 3) { nodes { title price sku compareAtPrice taxable inventoryPolicy inventoryItem { tracked requiresShipping } } }
-      images(first: 2) { nodes { id url width height altText } }
-      media(first: 2) { nodes { ... on MediaImage { image { id } originalSource { url } } } }
+      media(first: 2) { nodes { __typename ... on MediaImage { id image { width height altText } originalSource { url } } } }
     } }
     collectionByHandle(handle: $collection) { handle title sortOrder products(first: 13) { nodes { handle } } }
   }`, {collection:c.collection});

@@ -81,11 +81,11 @@ test('artifact exporter refuses symlinks', t => {
   assert.throws(() => exportArtifacts(path.join(dir,'raw'),path.join(dir,'out'),[]),/symlink/);
 });
 function fixtureData() {
-  return {products:{nodes:manifest.products.map(p => ({...p,onlineStoreUrl:null,publishedAt:'2026-01-01T00:00:00Z',lens:p.metafields['custom.lens_compatible'],fixture:p.metafields['custom.lighthouse_fixture'],variants:{nodes:p.variants.map(v => ({...v,inventoryPolicy:'CONTINUE',inventoryItem:{tracked:false,requiresShipping:true},taxable:false,compareAtPrice:null}))},media:{nodes:[{image:{id:p.handle},originalSource:{url:'https://cdn.shopify.com/original/'+p.image.file+'?signature=private-test-signature'}}]},images:{nodes:[{id:p.handle,url:'https://cdn.shopify.com/'+p.image.file,width:p.image.width,height:p.image.height,altText:p.image.alt}]}}))},collectionByHandle:{...manifest.collection,products:{nodes:manifest.collection.productHandles.map(handle => ({handle}))}}};
+  return {products:{nodes:manifest.products.map(p => ({...p,onlineStoreUrl:null,publishedAt:'2026-01-01T00:00:00Z',lens:p.metafields['custom.lens_compatible'],fixture:p.metafields['custom.lighthouse_fixture'],variants:{nodes:p.variants.map(v => ({...v,inventoryPolicy:'CONTINUE',inventoryItem:{tracked:false,requiresShipping:true},taxable:false,compareAtPrice:null}))},media:{nodes:[{__typename:'MediaImage',id:p.handle,image:{width:p.image.width,height:p.image.height,altText:p.image.alt},originalSource:{url:'https://cdn.shopify.com/original/'+p.image.file+'?signature=private-test-signature'}}]}}))},collectionByHandle:{...manifest.collection,products:{nodes:manifest.collection.productHandles.map(handle => ({handle}))}}};
 }
 test('12-product fixture verifies membership, price, variant, metadata and checksums; rejects drift', () => {
   assert.equal(verifyFixture(fixtureData(),lab).length,12);
-  for (const mutate of [d => d.products.nodes.pop(),d => d.collectionByHandle.products.nodes.pop(),d => {d.products.nodes[0].variants.nodes=[{...d.products.nodes[0].variants.nodes[0],price:'1.00'}];},d => {d.products.nodes[0].lens={value:'false',type:'boolean'};},d => {d.products.nodes[0].images.nodes[0].width=1;}]) {
+  for (const mutate of [d => d.products.nodes.pop(),d => d.collectionByHandle.products.nodes.pop(),d => {d.products.nodes[0].variants.nodes=[{...d.products.nodes[0].variants.nodes[0],price:'1.00'}];},d => {d.products.nodes[0].lens={value:'false',type:'boolean'};},d => {d.products.nodes[0].media.nodes[0].image.width=1;}]) {
     const data=fixtureData();mutate(data);assert.throws(() => verifyFixture(data,lab),/fixture|mismatch/);
   }
 });
@@ -125,7 +125,8 @@ test('remote query projects Online Store publication and validates protected pro
       queries++;
       assert.deepEqual(variables,{collection:lab.collection});
       assert.match(query,/originalSource\s*\{\s*url/);
-      assert.match(query,/image\s*\{\s*id/);
+      assert.match(query,/MediaImage\s*\{\s*id\s+image\s*\{/);
+      assert.ok(!query.includes('images(first:'));
       // Return publishedAt only when the real outgoing products projection requests it.
       const scalars=new Set(query.match(/products\(first:\s*13\)\s*\{\s*nodes\s*\{([^{}]+)/)[1].match(/\w+/g));
       const data=fixtureData();
@@ -184,11 +185,11 @@ test('image verification failures retain bounded diagnostics without response bo
     });
   }
 });
-test('original image verification rejects absent or unrelated source media before download', () => {
+test('original image verification rejects absent, extra or non-image source media before download', () => {
   for (const mutate of [
     p => {delete p.media;},
     p => {p.media.nodes.push(p.media.nodes[0]);},
-    p => {p.media.nodes[0].image.id='another-image';},
+    p => {p.media.nodes[0].__typename='Video';},
     p => {p.media.nodes[0].originalSource=null;}
   ]) {
     const data=fixtureData();mutate(data.products.nodes[0]);
