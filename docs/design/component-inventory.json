@@ -5695,7 +5695,7 @@
       "component_ids": [
         "LM-TABS"
       ],
-      "inspection_method": "automated-structural-scan; not a claim of full manual review"
+      "inspection_method": "scalar/list face and gender compatibility checked with shared Liquid rendering regression tests"
     },
     {
       "path": "snippets/lemoon-sticky-purchase.liquid",
