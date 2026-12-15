@@ -187,6 +187,11 @@ test('selects three distinct suggestions again on every opening', async ({ page 
 });
 
 test('shows the three most recently viewed products with their images', async ({ page }) => {
+  await page.route('**/products/*.js', (route) => {
+    const handle = new URL(route.request().url()).pathname.split('/').pop().replace(/\.js$/, '');
+    const ids = { wabi: 3, biobio: 2, arica: 1, colca: 4 };
+    return route.fulfill({ json: { id: ids[handle] } });
+  });
   await page.evaluate(() => localStorage.setItem('lemoon:recently-viewed-products', JSON.stringify([
     { id: '3', title: 'Lemoon Wabi', url: '/products/wabi', image: '/assets/lemoon-logo-refined-navy.svg' },
     { id: '2', title: 'Lemoon Biobio', url: '/products/biobio', image: '/assets/lemoon-logo-refined-navy.svg' },
@@ -199,6 +204,67 @@ test('shows the three most recently viewed products with their images', async ({
   await expect(page.locator(`${s('results')} a`).first()).toContainText('Lemoon Wabi');
   await expect(page.locator(`${s('results')} img`)).toHaveCount(3);
   await expect(page.locator(`${s('results')} img`).first()).toHaveJSProperty('naturalWidth', 824);
+});
+
+test('only offers verified recent products and fills gaps with older visits', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('lemoon:recently-viewed-products', JSON.stringify([
+    { id: '1', title: 'Producto despublicado', url: '/products/despublicado' },
+    { id: '2', title: 'Producto vigente', url: '/es/products/vigente?variant=2' },
+    { id: '3', title: 'Producto sin stock', url: '/products/agotado' },
+    { id: '4', title: 'Producto anterior', url: '/products/anterior' },
+  ])));
+  await page.route('**/products/*.js', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/es/products/vigente.js') return route.fulfill({ json: { id: 2 } });
+    if (path === '/products/agotado.js') return route.fulfill({ json: { id: 3, available: false } });
+    if (path === '/products/anterior.js') return route.fulfill({ json: { id: 4 } });
+    return route.fulfill({ status: 404 });
+  });
+  await open(page);
+  await expect(page.getByRole('link', { name: 'Producto despublicado' })).toHaveCount(0);
+  await expect(page.locator(`${s('results')} a`)).toHaveText([
+    'Producto vigente', 'Producto sin stock', 'Producto anterior',
+  ]);
+  await expect(page.getByRole('link', { name: 'Producto vigente' })).toHaveAttribute('href', '/es/products/vigente?variant=2');
+});
+
+test('falls back to suggestions when no recent product can be verified', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('lemoon:recently-viewed-products', JSON.stringify([
+    { id: '1', title: 'Producto despublicado', url: '/products/despublicado' },
+    { id: '2', title: 'Producto sin verificar', url: '/products/sin-verificar' },
+  ])));
+  await page.route('**/products/despublicado.js', (route) => route.fulfill({ status: 404 }));
+  await page.route('**/products/sin-verificar.js', (route) => route.fulfill({ status: 503 }));
+  const unavailable = page.waitForResponse('**/products/sin-verificar.js');
+  await open(page);
+  await unavailable;
+  await expect(page.locator('#Lemoon-Mobile-Search-fixture-Suggested')).toHaveText('Productos sugeridos');
+  await expect(page.locator(`${s('results')} a`)).toHaveCount(3);
+  await expect(page.getByRole('link', { name: 'Producto despublicado' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Producto sin verificar' })).toHaveCount(0);
+});
+
+test('recent products that finish loading do not replace an active search', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('lemoon:recently-viewed-products', JSON.stringify([
+    { id: '1', title: 'Producto recién visto', url: '/products/reciente' },
+  ])));
+  let releaseRecent;
+  const holdRecent = new Promise((resolve) => { releaseRecent = resolve; });
+  await page.route('**/products/reciente.js', async (route) => {
+    await holdRecent;
+    await route.fulfill({ json: { id: 1 } });
+  });
+  await page.route('**/search/suggest.json?**', (route) => route.fulfill({ json: payload(products()) }));
+  await open(page);
+  const input = page.locator(s('input'));
+  await input.fill('lentes');
+  await expect(page.locator(`${s('results')} a`).first()).toHaveText('Producto predictivo 0');
+  const verified = page.waitForResponse('**/products/reciente.js');
+  releaseRecent();
+  await verified;
+  await expect(page.locator(`${s('results')} a`).first()).toHaveText('Producto predictivo 0');
+  await input.clear();
+  await expect(page.locator(`${s('results')} a`)).toHaveText('Producto recién visto');
 });
 
 test('uses the product fallback image when suggestions have no image', async ({ page }) => {

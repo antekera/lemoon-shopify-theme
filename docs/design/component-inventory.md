@@ -574,7 +574,7 @@ La hoja de filtros PLP bajo 750px alinea la X con el centro del título desde el
 
 **Fuentes:** [snippets/lemoon-mobile-search.liquid](../../snippets/lemoon-mobile-search.liquid), [assets/lemoon-mobile-search.css](../../assets/lemoon-mobile-search.css), [assets/lemoon-mobile-search.js](../../assets/lemoon-mobile-search.js), [assets/lemoon-mobile-search-logic.js](../../assets/lemoon-mobile-search-logic.js).
 
-**Contrato actual.** El campo de búsqueda utiliza `lemoon-ui-field` con su label, `aria-controls` y hook del controlador; comparte el borde y foco de los campos. Recibe section; lee mobile_search_trending_collection (fallback opticos) y settings mobile_search_*; hooks data-lemoon-search-*; helpers shouldPredict mínimo3 chars, selectSuggestions únicos máximo3, recently viewed máximo20 almacenados/3 visibles y request gate de respuestas obsoletas. No leer localStorage real durante inventario.
+**Contrato actual.** El campo de búsqueda utiliza `lemoon-ui-field` con su label, `aria-controls` y hook del controlador; comparte el borde y foco de los campos. Recibe section; lee mobile_search_trending_collection (fallback opticos) y settings mobile_search_*; hooks data-lemoon-search-*; helpers shouldPredict mínimo3 chars, selectSuggestions únicos máximo3 y request gate de respuestas obsoletas. Conserva hasta 20 productos vistos y verifica su acceso en Shopify al abrir el buscador. Muestra hasta 3 en móvil o 7 en escritorio y usa sugerencias del catálogo mientras verifica o si el historial no devuelve productos navegables.
 
 **Variantes existentes.** Inicial sugerencias/recientes; resultados predictivos JSON producto; sin resultados; error; template card-product para sugerencias y markup JS de resultados.
 

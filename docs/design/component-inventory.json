@@ -933,7 +933,7 @@
       "availability": {
         "status": "canonical-reusable",
         "entry_path": "snippets/lemoon-mobile-search.liquid",
-        "scope": "Overlay y controlador móvil propios; input usa lemoon-ui-field con aria-controls y hook de búsqueda, compartiendo borde y foco. No reemplazarlo por el select de sorting.",
+        "scope": "Overlay y controlador de búsqueda propios con lemoon-ui-field. El historial muestra hasta 3 productos en móvil o 7 en escritorio tras verificar su acceso en Shopify. Las sugerencias del catálogo se muestran durante la verificación y cuando falta un historial navegable.",
         "recipe_path": "docs/components/recipes/search-sort.md"
       }
     },

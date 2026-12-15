@@ -140,13 +140,56 @@ class MobileSearch {
   recentProducts() {
     try {
       const stored = JSON.parse(window.localStorage.getItem(RECENT_PRODUCTS_KEY) || '[]');
-      const limit = window.matchMedia('(min-width: 990px)').matches ? 7 : 3;
-      return getRecentlyViewed(stored, limit).filter((item) => safeUrl(item.url)).map((item) => ({
-        ...item,
-        url: safeUrl(item.url),
-        image: safeUrl(item.image),
-      }));
+      return getRecentlyViewed(stored, 20);
     } catch { return []; }
+  }
+
+  async verifyRecentProduct(item, signal) {
+    try {
+      const url = new URL(item.url, window.location.href);
+      if (url.origin !== window.location.origin || !/^\/(?:[^/]+\/)?products\/[^/]+$/.test(url.pathname)) return null;
+      const response = await fetch(`${url.pathname}.js`, {
+        signal,
+        cache: 'no-store',
+        mode: 'same-origin',
+        redirect: 'error',
+        priority: 'low',
+        headers: { Accept: 'application/json' },
+      });
+      if (!response.ok) return null;
+      const product = await response.json();
+      return String(product?.id) === String(item.id) ? item : null;
+    } catch { return null; }
+  }
+
+  async refreshRecentProducts(history) {
+    const limit = window.matchMedia('(min-width: 990px)').matches ? 7 : 3;
+    const request = new AbortController();
+    this.recentRequest = request;
+    const timeout = setTimeout(() => request.abort(), 2500);
+    const verified = [];
+    try {
+      for (let offset = 0; offset < history.length && verified.length < limit && !request.signal.aborted; offset += limit) {
+        const batch = history.slice(offset, offset + limit);
+        const products = await Promise.all(batch.map((item) => this.verifyRecentProduct(item, request.signal)));
+        verified.push(...products.filter(Boolean));
+      }
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (this.recentRequest !== request || !this.isOpen || !verified.length) return;
+    this.initial = verified.slice(0, limit);
+    this.hasRecentProducts = true;
+    if (!shouldPredict(this.input.value) && !this.results.contains(document.activeElement)) this.renderInitial();
+  }
+
+  renderInitial() {
+    if (this.suggestionsHeading) {
+      this.suggestionsHeading.textContent = this.hasRecentProducts
+        ? this.root.dataset.recentlyViewedLabel
+        : this.root.dataset.suggestedProductsLabel;
+    }
+    this.render(this.initial);
   }
 
   measure() {
@@ -190,14 +233,8 @@ class MobileSearch {
     this.input.value = '';
     this.restoreInputStyles = saveStyles(this.input, ['font-size']);
     this.panel.scrollTop = 0;
-    const suggestions = this.recentProducts();
-    const hasRecentProducts = suggestions.length > 0;
-    if (!hasRecentProducts) suggestions.push(...selectSuggestions(this.products));
-    if (this.suggestionsHeading) {
-      this.suggestionsHeading.textContent = hasRecentProducts
-        ? this.root.dataset.recentlyViewedLabel
-        : this.root.dataset.suggestedProductsLabel;
-    }
+    const history = this.recentProducts();
+    const suggestions = selectSuggestions(this.products);
     const previousIds = this.initial?.map((product) => product.id);
     const repeatedSuggestions = suggestions.length > 1
       && suggestions.every((product, index) => product.id === previousIds?.[index]);
@@ -206,7 +243,8 @@ class MobileSearch {
       suggestions.push(firstSuggestion);
     }
     this.initial = suggestions;
-    this.render(suggestions);
+    this.hasRecentProducts = false;
+    this.renderInitial();
     this.status.textContent = '';
     this.updateLink();
     this.showSlide(0);
@@ -219,11 +257,14 @@ class MobileSearch {
     this.startAutoplay();
     this.prepareInputForFocus();
     this.input.focus({ preventScroll: true });
+    if (history.length) this.refreshRecentProducts(history);
   }
 
   close(immediate = false, restoreFocus = true) {
     if (!this.isOpen) return;
     this.isOpen = false;
+    this.recentRequest?.abort();
+    this.recentRequest = null;
     this.stopAutoplay();
     this.cancelRequest();
     clearTimeout(this.focusTimer);
@@ -256,7 +297,7 @@ class MobileSearch {
     if (!this.isOpen) return;
     const term = this.input.value.trim();
     if (!shouldPredict(term)) {
-      this.render(this.initial);
+      this.renderInitial();
       this.status.textContent = '';
       return;
     }
