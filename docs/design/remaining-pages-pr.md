@@ -57,7 +57,7 @@ Cambian carrito, búsqueda, blog, artículo, página genérica, 404 y tarjeta em
 
 - [Índice de previews y límites](remaining-pages-preview.md)
 - [Registro de evidencia](remaining-pages-review.md)
-- [Perfil borrador de checkout](https://admin.shopify.com/store/lemoon-8277/settings/checkout/editor/profiles/7112229032?page=checkout&context=branding)
+- [Perfil borrador de checkout](https://admin.shopify.com/store/pzsrt4-1u/settings/checkout/editor/profiles/7112229032?page=checkout&context=branding)
 
 ### Checklist
 
