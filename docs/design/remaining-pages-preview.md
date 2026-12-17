@@ -75,13 +75,13 @@ recomendadas que ya estaban seleccionadas.
 
 | Superficie | Tickets | Estado de revisión |
 | --- | --- | --- |
-| Checkout | LEM-120 | Branding guardado en borrador del perfil `7112229032`; revisar desde [Configuración de checkout](https://admin.shopify.com/store/lemoon-8277/settings/checkout). No publicado. |
+| Checkout | LEM-120 | Branding guardado en borrador del perfil `7112229032`; revisar desde [Configuración de checkout](https://admin.shopify.com/store/pzsrt4-1u/settings/checkout). No publicado. |
 | Confirmación y estado | LEM-121 | Preview nativo simulado inspeccionado; pedido real pendiente. |
 | Acceso a cuenta | LEM-122 | [Cuenta Lemoon](https://cuenta.lemoon.cl/profile); seis e2e públicos pasan y acceso real por correo/código verificado; compra como invitado confirmada en Admin. |
 | Perfil y direcciones | LEM-123 | Formularios y cancelación revisados en tres tamaños; nombres guardados, recargados y restaurados con sesión real. Direcciones e aislamiento pendientes. |
 | Mis pedidos | LEM-124 | Estado vacío revisado con sesión real en tres tamaños; aislamiento entre clientes pendiente. |
 | Detalle del pedido | LEM-125 | Preview simulado inspeccionado; pedido real pendiente. |
-| Tarjeta de regalo | LEM-9 | [Muestra nativa en el editor](https://admin.shopify.com/store/lemoon-8277/themes/188783886504/editor?previewPath=%2Fgift_cards%2F123456%2Fpreview). Vista emitida verificada; compra preparada con producto nativo en borrador. Correos preparados y renderizados como preview sin guardar; operación pendiente. |
+| Tarjeta de regalo | LEM-9 | [Muestra nativa en el editor](https://admin.shopify.com/store/pzsrt4-1u/themes/188783886504/editor?previewPath=%2Fgift_cards%2F123456%2Fpreview). Vista emitida verificada; compra preparada con producto nativo en borrador. Correos preparados y renderizados como preview sin guardar; operación pendiente. |
 
 El branding de las superficies nativas no demuestra pago, recepción de mensajes
 ni autenticación de clientes. Gift cards (LEM-9) tiene vista nativa, compra con denominaciones reales en borrador
@@ -111,14 +111,14 @@ el preview. La contraseña existente puede configurarse localmente como
 `SHOPIFY_FLAG_STORE_PASSWORD`; no debe enviarse por chat, registrarse en logs ni
 incluirse en Git. La API de consentimiento además requiere HTTPS para guardar.
 
-Compra de tarjeta: [vista previa en el editor](https://admin.shopify.com/store/lemoon-8277/themes/188783886504/editor?previewPath=%2Fproducts%2Ftarjeta-de-regalo-lemoon%3Fview%3Dgift-card). Producto en borrador;
+Compra de tarjeta: [vista previa en el editor](https://admin.shopify.com/store/pzsrt4-1u/themes/188783886504/editor?previewPath=%2Fproducts%2Ftarjeta-de-regalo-lemoon%3Fview%3Dgift-card). Producto en borrador;
 no permite compras. La validación más reciente de componentes está indicada arriba;
 la compra, emisión y redención reales siguen pendientes.
 
 Correos de tarjetas: [plantillas e instrucciones](../../notifications/README.md).
 Ambos renderizados en preview nativo; sin guardar en notificaciones activas ni enviar pruebas.
 
-Plantilla genérica: [preview nativo sin view](https://admin.shopify.com/store/lemoon-8277/themes/188783886504/editor?previewPath=%2Fpages%2Fnosotros). Se retiraron bloques de ejemplo, se conserva el CMS y se muestra estado vacío localizado. La versión específica de Nosotros continúa en su enlace de revisión con `view=nosotros`.
+Plantilla genérica: [preview nativo sin view](https://admin.shopify.com/store/pzsrt4-1u/themes/188783886504/editor?previewPath=%2Fpages%2Fnosotros). Se retiraron bloques de ejemplo, se conserva el CMS y se muestra estado vacío localizado. La versión específica de Nosotros continúa en su enlace de revisión con `view=nosotros`.
 
 ## Asignaciones verificadas en Shopify
 
