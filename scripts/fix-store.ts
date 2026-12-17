@@ -7,7 +7,7 @@
  *
  * Prerequisites:
  *   shopify store auth \
- *     --store=lemoon-8277.myshopify.com \
+ *     --store=pzsrt4-1u.myshopify.com \
  *     --scopes=read_products,write_products,read_inventory,write_inventory,read_collections,write_collections
  *
  * Usage:
@@ -16,7 +16,7 @@
 
 import { $ } from 'bun';
 
-const STORE = 'lemoon-8277.myshopify.com';
+const STORE = 'pzsrt4-1u.myshopify.com';
 const API_VERSION = '2025-04';
 const COLLECTION_ACCESORIOS_GID = 'gid://shopify/Collection/349510172840';
 const LOCATION_GID = 'gid://shopify/Location/85337833640';

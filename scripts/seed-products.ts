@@ -10,7 +10,7 @@
  *   SHOPIFY_TOKEN=$(cat ...) bun run scripts/seed-products.ts --use-bearer
  */
 
-const STORE = 'lemoon-8277.myshopify.com';
+const STORE = 'pzsrt4-1u.myshopify.com';
 const API_VERSION = '2025-04';
 const API_URL = `https://${STORE}/admin/api/${API_VERSION}/graphql.json`;
 
