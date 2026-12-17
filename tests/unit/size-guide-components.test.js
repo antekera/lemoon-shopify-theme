@@ -61,3 +61,27 @@ describe('shared educational measurement graphics', () => {
     }
   });
 });
+
+
+describe('product face and gender selections', () => {
+  it('renders legacy scalar and list metafields with readable separators and escaped content', () => {
+    for (const [type, gender, faces] of [
+      ['single_line_text_field', 'unisex', 'ovalado'],
+      ['list.single_line_text_field', ['hombre', 'mujer'], ['ovalado', 'corazón']],
+    ]) {
+      const html = render('lemoon-size-guide-content', {
+        product: { id: 'multi-test', metafields: { custom: {
+          gender: { type, value: gender }, face_shapes_compatible: { type, value: faces },
+        } } }, instance_id: 'multi-test',
+      });
+      expect(html).toContain(type.startsWith('list.') ? 'Hombre, mujer' : 'Unisex');
+      expect(html).toContain(type.startsWith('list.') ? 'Ovalado, corazón' : 'Ovalado');
+      expect(html).not.toContain('hombremujer');
+    }
+    const html = render('lemoon-size-guide-content', { product: { id: 'escape-test', metafields: { custom: {
+      face_shapes_compatible: { type: 'list.single_line_text_field', value: ['<script>'] },
+    } } } });
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).not.toContain('<script>');
+  });
+});

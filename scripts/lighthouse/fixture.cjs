@@ -43,11 +43,15 @@ function verifyFixture(data, c) {
     }
     const variants = p.variants.nodes.map(v => ({title:v.title,price:String(Number(v.price)),sku:v.sku})).sort((a,b) => a.sku.localeCompare(b.sku));
     equal('product.variants',expected.variants.map(v => ({...v,price:String(Number(v.price))})).sort((a,b) => a.sku.localeCompare(b.sku)),variants,handle);
-    equal('images.count',1,p.images.nodes.length,handle);
-    const image = p.images.nodes[0];
+    equal('media.count',1,p.media?.nodes?.length,handle);
+    const media = p.media.nodes[0];
+    equal('media.type','MediaImage',media.__typename,handle);
+    if (!media.id || !media.image) mismatch('media.image','present',null,handle);
+    const image = media.image;
     for (const [key,value] of Object.entries({width:expected.image.width,height:expected.image.height,altText:expected.image.alt})) equal(`image.${key}`,value,image[key],handle);
     equal('localImage.sha256',expected.image.sha256,hash(fs.readFileSync(path.join(fixtureDir,expected.image.file))),handle);
-    images.push({url:image.url,pixelSha256:expected.image.pixelSha256,width:expected.image.width,height:expected.image.height});
+    if (!media.originalSource?.url) mismatch('media.originalSource','present',null,handle);
+    images.push({url:media.originalSource.url,product:handle,pixelSha256:expected.image.pixelSha256,width:expected.image.width,height:expected.image.height});
   }
   equal('localSettings.sha256',m.settingsSha256,hash(fs.readFileSync(path.join(fixtureDir,'settings.json'))));
   return images;
@@ -59,26 +63,41 @@ async function verifyRemoteFixture(c, graphql, fetchImage = fetch) {
       lens: metafield(namespace: "custom", key: "lens_compatible") { type value }
       fixture: metafield(namespace: "custom", key: "lighthouse_fixture") { type value }
       variants(first: 3) { nodes { title price sku compareAtPrice taxable inventoryPolicy inventoryItem { tracked requiresShipping } } }
-      images(first: 2) { nodes { url width height altText } }
+      media(first: 2) { nodes { __typename ... on MediaImage { id image { width height altText } originalSource { url } } } }
     } }
     collectionByHandle(handle: $collection) { handle title sortOrder products(first: 13) { nodes { handle } } }
   }`, {collection:c.collection});
   for (const [key,value] of Object.entries({id:`gid://shopify/Shop/${manifest.shopId}`,myshopifyDomain:c.store,currencyCode:'CLP'})) equal(`shop.${key}`,value,data.shop[key]);
   for (const image of verifyFixture(data,c)) {
     const url = new URL(image.url);
-    if (url.protocol !== 'https:' || url.hostname !== 'cdn.shopify.com') mismatch('image.origin','https://cdn.shopify.com',url.origin);
-    url.search = '';
-    const response = await fetchImage(url, {signal:AbortSignal.timeout(60000),redirect:'error'});
-    if (!response.ok) mismatch('image.httpStatus',200,response.status);
-    verifyImage(Buffer.from(await response.arrayBuffer()),image);
+    const sourceHosts = ['cdn.shopify.com','shopify-shop-assets.storage.googleapis.com'];
+    if (url.protocol !== 'https:' || !sourceHosts.includes(url.hostname) || url.port || url.username || url.password) mismatch('image.origin','approved Shopify original source host',url.origin,image.product);
+    // originalSource is short-lived and signed; preserve its authentication query.
+    // The processed Image.url can negotiate JPEG even with Accept: image/png.
+    let response, bytes;
+    try {
+      response = await fetchImage(url, {headers:{Accept:'image/png'},signal:AbortSignal.timeout(60000),redirect:'error'});
+      if (response.ok) bytes = Buffer.from(await response.arrayBuffer());
+    } catch {
+      mismatch('image.fetch','completed HTTPS response','network or body read failed',image.product);
+    }
+    if (!response.ok) mismatch('image.httpStatus',200,response.status,image.product);
+    verifyImage(bytes,image);
   }
 }
 function verifyImage(bytes, expected) {
   // Shopify may insert metadata/recompress PNGs. Decode with the locked decoder and
   // compare exact RGBA pixels; never enroll an unknown CDN hash during a gate run.
   const {PNG} = require('pngjs');
-  if (bytes.length < 24 || bytes.length > 5*1024*1024 || bytes.readUInt32BE(16) !== expected.width || bytes.readUInt32BE(20) !== expected.height) throw Error('Synthetic image dimensions/size mismatch');
-  const decoded = PNG.sync.read(bytes,{checkCRC:true});
-  if (decoded.width !== expected.width || decoded.height !== expected.height || hash(decoded.data) !== expected.pixelSha256) throw Error('Synthetic image pixels mismatch');
+  if (bytes.length < 24 || bytes.length > 5*1024*1024) mismatch('image.byteLength','24..5242880',bytes.length,expected.product);
+  equal('image.signature','89504e470d0a1a0a',bytes.subarray(0,8).toString('hex'),expected.product);
+  equal('image.width',expected.width,bytes.readUInt32BE(16),expected.product);
+  equal('image.height',expected.height,bytes.readUInt32BE(20),expected.product);
+  let decoded;
+  try { decoded = PNG.sync.read(bytes,{checkCRC:true}); }
+  catch { mismatch('image.decode','valid PNG with matching CRC','invalid PNG',expected.product); }
+  equal('image.decodedWidth',expected.width,decoded.width,expected.product);
+  equal('image.decodedHeight',expected.height,decoded.height,expected.product);
+  equal('image.pixelSha256',expected.pixelSha256,hash(decoded.data),expected.product);
 }
 module.exports = {manifest, verifyFixture, verifyRemoteFixture, verifyImage, fixtureDir};

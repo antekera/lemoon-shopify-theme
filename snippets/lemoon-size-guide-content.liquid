@@ -82,6 +82,9 @@
   endunless
   assign gender = product.metafields.custom.gender.value
   assign face_shapes = product.metafields.custom.face_shapes_compatible.value
+  if product.metafields.custom.gender.type == 'list.single_line_text_field'
+    assign gender = gender | join: ', '
+  endif
   if product.metafields.custom.face_shapes_compatible.type == 'list.single_line_text_field'
     assign face_shapes = face_shapes | join: ', '
   endif

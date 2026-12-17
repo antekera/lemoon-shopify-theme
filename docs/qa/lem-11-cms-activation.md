@@ -1,6 +1,6 @@
 # LEM-11: activación CMS y regresión de referencias
 
-Verificación del 07-11-2026, posterior al merge de [PR71](https://github.com/antekera/lemoon-shopify-theme/pull/71), head `c20800bf`, merge `a8f06333`. Complementa la [evidencia histórica de preparación](lem-11-feedback-readiness.md); no convierte sus pruebas locales en pruebas de producción.
+Verificación del 07-11-2026, posterior al merge de [PR71](https://github.com/antekera/lemoon-shopify-theme/pull/71), head `c20800bf`, merge `a8f06333`. Complementa la [verificación de filtros en Shopify](../catalog/style-quiz.md#verificaciones-en-shopify); no convierte sus pruebas locales en pruebas de producción.
 
 ## Activación comprobada
 

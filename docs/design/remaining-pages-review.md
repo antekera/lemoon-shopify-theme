@@ -24,7 +24,7 @@ no significan que ya se asignó permanentemente a la página CMS.
 | Probador | [Guía](http://127.0.0.1:9292/pages/como-usar-probador-virtual?view=guia-probador) |
 | Receta | [Guía](http://127.0.0.1:9292/pages/como-enviar-prescripcion?view=guia-prescripcion) |
 | Journal | [Listado](http://127.0.0.1:9292/blogs/news) |
-| Primer artículo | [Borrador en Admin](https://admin.shopify.com/store/lemoon-8277/content/articles/634930987176) |
+| Primer artículo | [Borrador en Admin](https://admin.shopify.com/store/pzsrt4-1u/content/articles/634930987176) |
 | Operativos | [Servicios](http://127.0.0.1:9292/pages/operativos-oftalmologicos?view=operativos-oftalmologicos) |
 | Isapres y Fonasa | [Información](http://127.0.0.1:9292/pages/isapres-y-fonasa?view=isapres-y-fonasa) |
 | Envíos | [Presentación de política](http://127.0.0.1:9292/pages/envios-y-entregas?view=envios-y-entregas) |
@@ -35,7 +35,7 @@ no significan que ya se asignó permanentemente a la página CMS.
 | Privacidad publicada | [Política nativa existente](http://127.0.0.1:9292/policies/privacy-policy) |
 | Lanzamiento | [Password y newsletter](http://127.0.0.1:9292/password) |
 | 404 | [Recuperación](http://127.0.0.1:9292/pages/lemoon-revision-ruta-inexistente) |
-| Checkout y cuentas | [Perfil borrador de branding](https://admin.shopify.com/store/lemoon-8277/settings/checkout/editor/profiles/7112229032?page=checkout&context=branding) |
+| Checkout y cuentas | [Perfil borrador de branding](https://admin.shopify.com/store/pzsrt4-1u/settings/checkout/editor/profiles/7112229032?page=checkout&context=branding) |
 
 La última suite de código registrada pasó 175 pruebas unitarias y 128 e2e de
 componentes. Theme Check inspeccionó 252 archivos, sin errores ni advertencias. Los resultados siguientes describen corridas
@@ -188,7 +188,7 @@ todas las páginas y pendientes de las superficies nativas.
 
 ### Vista nativa de tarjeta regalo — LEM-9
 
-[Revisar la tarjeta sintética en el editor](https://admin.shopify.com/store/lemoon-8277/themes/188783886504/editor?previewPath=%2Fgift_cards%2F123456%2Fpreview).
+[Revisar la tarjeta sintética en el editor](https://admin.shopify.com/store/pzsrt4-1u/themes/188783886504/editor?previewPath=%2Fgift_cards%2F123456%2Fpreview).
 El ticket permanece In Progress. Se conservan saldo/código reales del objeto
 nativo, QR de Shopify, vencimiento, estados desactivada/vencida/saldo cero,
 Apple Wallet cuando existe y un enlace a la tienda. Copia sin espacios de
@@ -222,7 +222,7 @@ saldo del alcance completo de LEM-9. Ninguna publicación de producción.
 
 ### Compra de tarjeta regalo — LEM-9, revisión pendiente
 
-[Revisar el producto en el editor](https://admin.shopify.com/store/lemoon-8277/themes/188783886504/editor?previewPath=%2Fproducts%2Ftarjeta-de-regalo-lemoon%3Fview%3Dgift-card). Producto nativo creado como
+[Revisar el producto en el editor](https://admin.shopify.com/store/pzsrt4-1u/themes/188783886504/editor?previewPath=%2Fproducts%2Ftarjeta-de-regalo-lemoon%3Fview%3Dgift-card). Producto nativo creado como
 borrador: `15417003245736`, handle `tarjeta-de-regalo-lemoon`, tres variantes
 reales de $30.000, $60.000 y $100.000 CLP. No se publicó ni emitió saldo.
 La plantilla `product.gift-card` usa el producto actual; `page.gift-card` incluye

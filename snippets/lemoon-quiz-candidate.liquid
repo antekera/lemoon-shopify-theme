@@ -1,7 +1,7 @@
 {% comment %}
   Quiz-only JSON for one actual variant. Caller escapes the complete JSON for an HTML attribute.
   Inputs: product (Product), variant (ProductVariant).
-  Each trait group on the variant replaces that entire group from the product.
+  Each projected logical axis on the variant replaces that axis from the product.
 {% endcomment %}
 {%- liquid
   assign product_type = product.type | strip | downcase | replace: 'ó', 'o'
@@ -24,14 +24,15 @@
     "material": [{{ product.metafields.custom.frame_material.value | json }}],
     {%- assign groups = 'color,finish,pattern,transparency,use,presence' | split: ',' -%}
     {%- for group in groups -%}
+      {%- assign has_variant_group = false -%}
+      {%- for trait in variant.metafields.custom.style_traits.value -%}
+        {%- capture trait_axis -%}{%- render 'lemoon-style-trait-axis', trait: trait -%}{%- endcapture -%}
+        {%- if trait_axis == group -%}
+          {%- assign has_variant_group = true -%}
+          {%- break -%}
+        {%- endif -%}
+      {%- endfor -%}
       {%- liquid
-        assign has_variant_group = false
-        for trait in variant.metafields.custom.style_traits.value
-          if trait.group.value == group
-            assign has_variant_group = true
-            break
-          endif
-        endfor
         assign traits = product.metafields.custom.style_traits.value
         if has_variant_group
           assign traits = variant.metafields.custom.style_traits.value
@@ -40,7 +41,8 @@
       -%}
       {{ group | json }}: [
         {%- for trait in traits -%}
-          {%- if trait.group.value == group and trait.code.value != blank -%}
+          {%- capture trait_axis -%}{%- render 'lemoon-style-trait-axis', trait: trait -%}{%- endcapture -%}
+          {%- if trait_axis == group and trait.code.value != blank -%}
             {{ separator }}{{ trait.code.value | json }}
             {%- assign separator = ',' -%}
           {%- endif -%}
