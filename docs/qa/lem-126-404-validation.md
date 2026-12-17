@@ -1,6 +1,6 @@
 # LEM-126 — validación de Página 404
 
-> Registro histórico del 06-11-2026. La revisión visual aprobada por el usuario y el preview nativo posteriores se documentan en [QA de la ilustración y enlaces](lem-126-404-lemon-local.md) y [adopción de Instrument Sans](lem-126-instrument-sans-trial.md). Los resultados de búsqueda de esta ejecución describen la versión anterior, previa a su retirada solicitada.
+> Registro histórico del 06-11-2026. La revisión de la ilustración y el preview nativo están en la [validación posterior de la ilustración](#validación-posterior-de-la-ilustración), junto con la [adopción de Instrument Sans](lem-126-instrument-sans-trial.md). Los resultados de búsqueda de esta ejecución describen la versión anterior, previa a su retirada solicitada.
 
 Fecha: 06-11-2026 (UTC y America/Santiago). Resultado: **already_satisfied para la superficie 404**, con limitaciones y hallazgo de destino documentados abajo; revisión independiente **Approved**, con aprobación humana del ticket pendiente.
 
@@ -65,6 +65,12 @@ Autenticación: helper local idéntico a `208fe3f6:tests/helpers/storefront-auth
 Fuente: `/tmp/lem126-qa-20261106/coordinator-validation.json`, registro del 06-11-2026 sobre la misma base `0cada135da9534cd91b29b50cf0db9a64184e962`. Coordinación registró **Node 24.19.0 vía paquete npx**, **2/2 pruebas unitarias existentes de not-found-page PASS** y **Shopify CLI 4.8.5**, comando `npx @shopify/cli@4.8.5 theme check --fail-level warning`, con **296 archivos y cero offenses, PASS**. Este registro cierra el gap de entorno para esos checks; no sustituye el entorno ni los resultados originales del autor documentados arriba. Leí la evidencia de coordinación sin repetir sus comandos; no se reejecutó ni revalidó el browser en esta actualización y no se cambiaron archivos runtime locales o remotos.
 
 Revisión independiente: **Approved** para el documento y la aceptación funcional 404 en la base indicada, según `/tmp/lem-126-independent-review.md`; sin correcciones requeridas para ese alcance. Se conserva el hallazgo adyacente del hero fuera de esta rama. **La aprobación humana específica continúa pendiente** y este veredicto no autoriza merge, publicación ni cierre del ticket.
+
+## Validación posterior de la ilustración
+
+- La revisión local de la ilustración v2 comprobó su tamaño de 960 × 640, los cuatro enlaces y la ausencia de desbordamiento a 390, 820 y 1440 px. Esta versión retira el buscador local y mantiene el texto 404 como contenido accesible.
+- La vista previa nativa en el tema no publicado `189821550760`, creado a partir del publicado `155307737256`, devolvió HTTP 404, mostró el encabezado localizado y los cuatro enlaces, y cargó la ilustración v2 sin errores Liquid observados. Para repetir la prueba, abre una ruta inexistente en la vista previa y comprueba que `Shopify.theme.id` corresponde al tema probado.
+- La regresión de idioma comprobó enlaces FAQ y Contacto en `/`, `/en` y `/en/`. Las pruebas de render verifican la construcción de enlaces. La disponibilidad de las páginas localizadas requiere una visita en Shopify.
 
 ## Hallazgo fuera de la 404 y límites
 
