@@ -12,7 +12,8 @@ from unittest.mock import patch
 import deploy_shopify
 
 
-STORE = "lemoon-8277.myshopify.com"
+STORE = "pzsrt4-1u.myshopify.com"
+LEGACY_STORE = "lemoon-8277.myshopify.com"
 LIVE_ID = "155307737256"
 
 
@@ -50,15 +51,18 @@ class ProductionDeploymentTests(unittest.TestCase):
 
     def test_store_normalizes_to_the_pinned_shop(self):
         self.assertEqual(deploy_shopify.normalize_store(STORE), STORE)
+        self.assertEqual(deploy_shopify.normalize_store(LEGACY_STORE), STORE)
 
     def test_other_stores_and_url_injection_are_rejected(self):
-        for store in (
-            "", None, "other.myshopify.com", "pzsrt4-1u.myshopify.com", "lemoon.cl",
-            "lemoon-8277.myshopify.com.evil.test", "https://evil.test/lemoon-8277.myshopify.com",
-            "https://lemoon-8277.myshopify.com@evil.test", "https://evil.test@lemoon-8277.myshopify.com",
-            "lemoon-8277.myshopify.com:443", "lemoon-8277.myshopify.com/admin",
-            "lemoon-8277.myshopify.com?store=other", "lemoon-8277.myshopify.com\n--store=other",
-        ):
+        invalid_targets = ["", None, "other.myshopify.com", "lemoon-admin.myshopify.com", "lemoon.cl"]
+        for host in (STORE, LEGACY_STORE):
+            invalid_targets.extend((
+                f"{host}.evil.test", f"https://evil.test/{host}",
+                f"https://{host}@evil.test", f"https://evil.test@{host}",
+                f"{host}:443", f"{host}/admin",
+                f"{host}?store=other", f"{host}\n--store=other",
+            ))
+        for store in invalid_targets:
             with self.subTest(store=store):
                 with self.assertRaises(ValueError):
                     deploy_shopify.normalize_store(store)

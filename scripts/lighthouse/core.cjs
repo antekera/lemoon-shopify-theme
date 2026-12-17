@@ -14,7 +14,7 @@ function config(env) {
   for (const key of required) if (!env[prefix + key]) throw Error(`Missing ${prefix + key}; no fallback is permitted`);
   const store = env[prefix + 'STORE'];
   if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(store)) throw Error('Store must be a bare myshopify.com domain');
-  if (mode === 'lab' && ['lemoon-8277.myshopify.com', 'pzsrt4-1u.myshopify.com', env.SHOPIFY_STORE].includes(store)) {
+  if (mode === 'lab' && ['lemoon-8277.myshopify.com', 'lemoon-admin.myshopify.com', 'pzsrt4-1u.myshopify.com', env.SHOPIFY_STORE].includes(store)) {
     throw Error('The Lighthouse lab must be separate from the commercial store');
   }
   for (const key of ['PRODUCT_HANDLE', 'COLLECTION_HANDLE']) {

@@ -8,8 +8,8 @@ Los dos descuentos automáticos están activos en Shopify. El tema lee los tags 
 
 ## Descuentos configurados
 
-- [50% en tu segundo marco](https://admin.shopify.com/store/lemoon-8277/discounts/6229463007400): compra un marco y recibe 50% en otro, una aplicación por pedido. Shopify descuenta el marco de menor precio.
-- [10% en tu primera compra](https://admin.shopify.com/store/lemoon-8277/discounts/6229463072936): clientes del segmento existente `number_of_orders = 0`.
+- [50% en tu segundo marco](https://admin.shopify.com/store/pzsrt4-1u/discounts/6229463007400): compra un marco y recibe 50% en otro, una aplicación por pedido. Shopify descuenta el marco de menor precio.
+- [10% en tu primera compra](https://admin.shopify.com/store/pzsrt4-1u/discounts/6229463072936): clientes del segmento existente `number_of_orders = 0`.
 
 Ambos se aplican a las colecciones Ópticos y Lentes de sol, excluyen cristales y accesorios y no se combinan con otros descuentos. Shopify evalúa la elegibilidad al comprar; mostrar el tag no garantiza que el visitante cumpla la condición de primera compra. Para clientes identificados con compras anteriores, el tema oculta ese tag.
 
