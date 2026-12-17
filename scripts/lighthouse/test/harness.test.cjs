@@ -14,7 +14,9 @@ function temp(t) {const dir = fs.mkdtempSync(path.join(os.tmpdir(),'lhci-test-')
 
 test('dedicated lab config never falls back to commercial credentials or aliases', () => {
   assert.throws(() => config({SHOPIFY_STORE:'commercial.myshopify.com',SHOPIFY_ACCESS_TOKEN:'commercial'}), /Missing LIGHTHOUSE_STORE/);
-  assert.throws(() => config({...env,LIGHTHOUSE_STORE:'pzsrt4-1u.myshopify.com'}), /separate/);
+  for (const LIGHTHOUSE_STORE of ['pzsrt4-1u.myshopify.com', 'lemoon-8277.myshopify.com', 'lemoon-admin.myshopify.com']) {
+    assert.throws(() => config({...env,LIGHTHOUSE_STORE}), /separate/);
+  }
   assert.throws(() => config({...env,LIGHTHOUSE_STORE:'https://lab.myshopify.com'}), /bare/);
   assert.throws(() => config({...env,LIGHTHOUSE_PRODUCT_HANDLE:'../password'}), /Invalid/);
   assert.equal(config(env).store,lab.store);

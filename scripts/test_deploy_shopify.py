@@ -12,7 +12,7 @@ from unittest.mock import patch
 import deploy_shopify
 
 
-STORE = "lemoon-8277.myshopify.com"
+STORE = "pzsrt4-1u.myshopify.com"
 LIVE_ID = "155307737256"
 
 
@@ -50,10 +50,12 @@ class ProductionDeploymentTests(unittest.TestCase):
 
     def test_store_normalizes_to_the_pinned_shop(self):
         self.assertEqual(deploy_shopify.normalize_store(STORE), STORE)
+        self.assertEqual(deploy_shopify.normalize_store("lemoon-8277.myshopify.com"), STORE)
 
     def test_other_stores_and_url_injection_are_rejected(self):
         for store in (
-            "", None, "other.myshopify.com", "pzsrt4-1u.myshopify.com", "lemoon.cl",
+            "", None, "other.myshopify.com", "lemoon-admin.myshopify.com", "lemoon.cl",
+            "pzsrt4-1u.myshopify.com.evil.test",
             "lemoon-8277.myshopify.com.evil.test", "https://evil.test/lemoon-8277.myshopify.com",
             "https://lemoon-8277.myshopify.com@evil.test", "https://evil.test@lemoon-8277.myshopify.com",
             "lemoon-8277.myshopify.com:443", "lemoon-8277.myshopify.com/admin",
