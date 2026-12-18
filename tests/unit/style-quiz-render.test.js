@@ -95,3 +95,13 @@ it('preserves every value in all 127 nonempty subsets of the seven UI color choi
     expect([...query].map(pair => JSON.stringify(pair)).sort(), `color selection subset ${mask}`).toEqual(expected.map(pair => JSON.stringify(pair)).sort());
   }
 });
+
+it('uses Shopify reference values for native frame filters', () => {
+  const config = configuration(renderQuizSection());
+  const param = 'filter.p.m.shopify.eyewear-frame-design';
+  config.availableFilters.push(param);
+  config.nativeFrameFilters = { shape: { param, values: { rectangular: 'gid://shopify/Metaobject/123' } } };
+  const url = new URL(buildQuizCollectionURL({ shape: ['rectangular'] }, config), 'https://example.test');
+  expect(url.searchParams.get(param)).toBe('gid://shopify/Metaobject/123');
+  expect(url.searchParams.has('filter.p.m.custom.frame_shape')).toBe(false);
+});

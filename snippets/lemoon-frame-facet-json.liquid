@@ -1,0 +1,30 @@
+{% doc %}
+  Maps frame labels to the actual values Shopify accepts in a category facet.
+  @param {object[]} filters - Shopify collection filters.
+{% enddoc %}
+{%- assign axes = 'shape,material' | split: ',' -%}
+{
+  {%- for axis in axes -%}
+    {%- if axis == 'shape' -%}
+      {%- assign param = 'filter.p.m.shopify.eyewear-frame-design' -%}
+    {%- else -%}
+      {%- assign param = 'filter.p.m.shopify.eyewear-frame-material' -%}
+    {%- endif -%}
+    {%- assign legacy_param = 'filter.p.m.custom.frame_' | append: axis -%}
+    {%- assign legacy_filter = filters | where: 'param_name', legacy_param | first -%}
+    {%- assign native_filter = filters | where: 'param_name', param | first -%}
+    {{ axis | json }}: {% if native_filter == blank %}null{% else %}{
+      "param": {{ native_filter.param_name | json }},
+      "legacyAvailable": {% if legacy_filter == blank %}false{% else %}true{% endif %},
+      "values": {
+        {%- for option in native_filter.values -%}
+          {%- assign label = option.label | strip | downcase -%}
+          {%- if axis == 'shape' and label == 'rectángulo' -%}
+            {%- assign label = 'rectangular' -%}
+          {%- endif -%}
+          {{ label | json | replace: '<', '\u003c' }}: {{ option.value | json | replace: '<', '\u003c' }}{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      }
+    }{% endif %}{% unless forloop.last %},{% endunless %}
+  {%- endfor -%}
+}

@@ -1,0 +1,17 @@
+{% doc %}
+  Resolves a frame shape from the collection filter without hardcoding store-specific IDs.
+  @param {object} filter - Current frame shape facet.
+  @param {string} shape - Canonical frame shape name.
+{% enddoc %}
+{%- liquid
+  for option in filter.values
+    assign label = option.label | strip | downcase
+    if label == 'rectángulo'
+      assign label = 'rectangular'
+    endif
+    if option.value == shape or label == shape
+      echo option.value
+      break
+    endif
+  endfor
+-%}

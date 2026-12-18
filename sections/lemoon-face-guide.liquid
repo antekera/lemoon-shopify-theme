@@ -10,7 +10,10 @@
   if measure_url == blank
     assign measure_url = routes.root_url | append: '/pages/como-medir-tus-anteojos' | replace: '//', '/'
   endif
-  assign shape_filter = collections['all'].filters | where: 'param_name', 'filter.p.m.custom.frame_shape' | first
+  assign shape_filter = collections['all'].filters | where: 'param_name', 'filter.p.m.shopify.eyewear-frame-design' | first
+  if shape_filter == blank
+    assign shape_filter = collections['all'].filters | where: 'param_name', 'filter.p.m.custom.frame_shape' | first
+  endif
   assign guide_prefix = 'sections.lemoon_face_guide.'
 -%}
 {%- style -%}

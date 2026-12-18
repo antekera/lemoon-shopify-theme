@@ -75,8 +75,10 @@
     </div>
 
     <div class="lemoon-pdp__info{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}">
-      {%- if product.metafields.custom.frame_shape.value != blank or product.metafields.custom.frame_material.value != blank -%}
-        <p class="lemoon-pdp__subtitle">{{ product.metafields.custom.frame_shape.value | capitalize | escape }}{% if product.metafields.custom.frame_shape.value != blank and product.metafields.custom.frame_material.value != blank %} · {% endif %}{{ product.metafields.custom.frame_material.value | capitalize | escape }}</p>
+      {%- capture frame_shape -%}{% render 'lemoon-frame-attribute', product: product, attribute: 'shape' %}{%- endcapture -%}
+      {%- capture frame_material -%}{% render 'lemoon-frame-attribute', product: product, attribute: 'material' %}{%- endcapture -%}
+      {%- if frame_shape != blank or frame_material != blank -%}
+        <p class="lemoon-pdp__subtitle">{{ frame_shape | capitalize | escape }}{% if frame_shape != blank and frame_material != blank %} · {% endif %}{{ frame_material | capitalize | escape }}</p>
       {%- endif -%}
       {%- if product.metafields.reviews.rating.value != blank -%}
         <a href="#EyewearReviews-{{ section.id }}" class="lemoon-pdp__rating">★ {{ product.metafields.reviews.rating.value.rating }} / {{ product.metafields.reviews.rating.value.scale_max }} · {{ 'lemoon_pdp.review_count' | t: count: product.metafields.reviews.rating_count.value }}</a>
