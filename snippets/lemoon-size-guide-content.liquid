@@ -13,7 +13,11 @@
   assign comparison_instance_id = size_guide_id | append: '-comparison'
   assign guide_page = settings.lemoon_size_guide_page
   assign dimensions = product.metafields.custom.frame_dimensions.value
-  assign frame_width = product.metafields.custom.frame_total_width_mm.value | default: dimensions.frame_width | plus: 0
+  assign raw_frame_width = product.metafields.custom.frame_total_width_mm.value | default: dimensions.frame_width
+  assign frame_width = raw_frame_width | plus: 0
+  if raw_frame_width != frame_width or frame_width <= 0
+    assign frame_width = 0
+  endif
   assign lens_width = product.metafields.custom.lens_width_mm.value | default: dimensions.lens_width | plus: 0
   assign bridge_width = product.metafields.custom.bridge_width_mm.value | default: dimensions.bridge | plus: 0
   assign minimum_width = lens_width | times: 2 | plus: bridge_width

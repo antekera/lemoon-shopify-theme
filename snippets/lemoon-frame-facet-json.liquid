@@ -18,10 +18,7 @@
       "legacyAvailable": {% if legacy_filter == blank %}false{% else %}true{% endif %},
       "values": {
         {%- for option in native_filter.values -%}
-          {%- assign label = option.label | strip | downcase -%}
-          {%- if axis == 'shape' and label == 'rectángulo' -%}
-            {%- assign label = 'rectangular' -%}
-          {%- endif -%}
+          {%- capture label -%}{% render 'lemoon-frame-facet-label', label: option.label %}{%- endcapture -%}
           {{ label | json | replace: '<', '\u003c' }}: {{ option.value | json | replace: '<', '\u003c' }}{% unless forloop.last %},{% endunless %}
         {%- endfor -%}
       }

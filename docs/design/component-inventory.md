@@ -522,7 +522,7 @@ El acceso y el diálogo se muestran solo cuando el tipo, una etiqueta explícita
 <a id="lm-facet"></a>
 ### LM-FACET · Filtros, chips activos y sorting
 
-La colección traduce parámetros históricos a los valores expuestos por Shopify. Si falta una equivalencia conserva la navegación y los filtros disponibles. [Valores de facetas](../../snippets/lemoon-frame-facet-json.liquid).
+La colección traduce parámetros históricos a los valores expuestos por Shopify. Si falta una equivalencia conserva la navegación y los filtros disponibles. [Valores de facetas](../../snippets/lemoon-frame-facet-json.liquid) con [etiquetas normalizadas en español e inglés](../../snippets/lemoon-frame-facet-label.liquid).
 
 **Disponibilidad actual:** reutilizable. Entrada: [facets.liquid](../../snippets/facets.liquid). results, filtros y formularios nativos; el átomo select no decide políticas de ordenación. [Receta de integración](../components/recipes/search-sort.md).
 
