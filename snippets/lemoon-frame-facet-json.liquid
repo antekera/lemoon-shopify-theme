@@ -6,9 +6,9 @@
 {
   {%- for axis in axes -%}
     {%- if axis == 'shape' -%}
-      {%- assign param = 'filter.p.m.shopify.eyewear-frame-design' -%}
+      {%- assign param = 'filter.v.t.shopify.eyewear-frame-design' -%}
     {%- else -%}
-      {%- assign param = 'filter.p.m.shopify.eyewear-frame-material' -%}
+      {%- assign param = 'filter.v.t.shopify.eyewear-frame-material' -%}
     {%- endif -%}
     {%- assign legacy_param = 'filter.p.m.custom.frame_' | append: axis -%}
     {%- assign legacy_filter = filters | where: 'param_name', legacy_param | first -%}

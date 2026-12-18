@@ -30,11 +30,11 @@
         assign has_active_filters = true
       endif
     endfor
-    assign hidden_filter_params = 'filter.v.m.custom.style_filter_presence,filter.v.m.custom.style_filter_use,filter.v.m.custom.style_filter_transparency,filter.v.m.custom.style_filter_pattern,filter.v.m.custom.style_filter_color,filter.p.product_type,filter.p.m.custom.prescription_type,filter.p.m.shopify.lens-type' | split: ','
+    assign hidden_filter_params = 'filter.v.m.custom.style_filter_presence,filter.v.m.custom.style_filter_use,filter.v.m.custom.style_filter_transparency,filter.v.m.custom.style_filter_pattern,filter.v.m.custom.style_filter_color,filter.p.product_type,filter.p.m.custom.prescription_type,filter.v.t.shopify.lens-type' | split: ','
     assign gender_filters = results.filters | where: 'param_name', 'filter.p.m.custom.gender'
     assign price_filters = results.filters | where: 'type', 'price_range'
     assign render_filters = gender_filters | concat: price_filters
-    assign ordered_params = 'filter.p.m.shopify.eyewear-frame-design,filter.p.m.custom.frame_shape,filter.v.option.color,filter.p.m.shopify.eyewear-frame-material,filter.p.m.custom.frame_material,filter.p.m.custom.frame_size' | split: ','
+    assign ordered_params = 'filter.v.t.shopify.eyewear-frame-design,filter.p.m.custom.frame_shape,filter.v.option.color,filter.v.t.shopify.eyewear-frame-material,filter.p.m.custom.frame_material,filter.p.m.custom.frame_size' | split: ','
     for filter_param in ordered_params
       assign matching_filters = results.filters | where: 'param_name', filter_param
       assign render_filters = render_filters | concat: matching_filters

@@ -15,7 +15,7 @@ for (const scenario of Object.keys(baseline.dom)) {
       const nativeFilters = await collection.getAttribute('data-native-frame-filters');
       expect(JSON.parse(nativeFilters)).toEqual({ shape: null, material: null });
       const hiddenFilters = (await facetRoot.getAttribute('data-hidden-filter-params')).split(',');
-      expect(hiddenFilters.pop()).toBe('filter.p.m.shopify.lens-type');
+      expect(hiddenFilters.pop()).toBe('filter.v.t.shopify.lens-type');
 
       // Assert the new filter metadata above, then compare the rest to the original baseline.
       await collection.evaluate(node => node.removeAttribute('data-native-frame-filters'));
