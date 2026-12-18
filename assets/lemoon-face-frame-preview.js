@@ -3,7 +3,7 @@ const SHAPES = new Set(['rectangular', 'redondo', 'geométrico', 'ovalado', 'avi
 const INITIALIZED = new WeakSet();
 
 // Suggested shapes stay selected; additional choices use native OR values.
-export function facePreviewDestination(href, suggested, selected, baseURL) {
+export function facePreviewDestination(href, suggested, selected, baseURL, facet) {
   if (!Array.isArray(suggested)) return null;
   const values = [...new Set(suggested)];
   if (values.length !== 2 || !values.every(value => SHAPES.has(value)) || !Array.isArray(selected) || !selected.every(value => SHAPES.has(value))) return null;
@@ -12,11 +12,17 @@ export function facePreviewDestination(href, suggested, selected, baseURL) {
     url = new URL(href, baseURL);
     if (url.origin !== new URL(baseURL).origin) return null;
   } catch { return null; }
-  const existing = url.searchParams.getAll(FILTER);
-  if (existing.length !== 2 || !values.every(value => existing.includes(value))) return null;
+  const parameter = facet?.parameter || FILTER;
+  const paramsFor = (shapes) => shapes.map(shape => facet?.values?.[shape] ?? (facet ? null : shape));
+  const targets = paramsFor(values);
+  if (targets.some(value => !value)) return null;
+  const existing = url.searchParams.getAll(parameter);
+  if (existing.length !== 2 || !targets.every(value => existing.includes(value))) return null;
   const shapes = [...new Set([...values, ...selected])];
-  url.searchParams.delete(FILTER);
-  for (const shape of shapes) url.searchParams.append(FILTER, shape);
+  const updated = paramsFor(shapes);
+  if (updated.some(value => !value)) return null;
+  url.searchParams.delete(parameter);
+  for (const value of updated) url.searchParams.append(parameter, value);
   return { href: `${url.pathname}${url.search}${url.hash}`, shapes };
 }
 
@@ -36,6 +42,14 @@ export function initializeFaceFramePreviews(doc = document) {
     const anchor = exit?.querySelector('a[href]');
     const originalHref = anchor?.getAttribute('href');
     const suggested = choices.filter(choice => choice.hasAttribute('data-face-frame-suggested')).map(choice => choice.dataset.faceFrameValue);
+    const facet = picker.dataset.faceFrameFilterParam
+      ? {
+          parameter: picker.dataset.faceFrameFilterParam,
+          values: Object.fromEntries(choices.map(choice => [
+            choice.dataset.faceFrameValue, choice.dataset.faceFrameFilterValue,
+          ])),
+        }
+      : undefined;
     const status = picker.querySelector('[data-face-frame-current]');
     const arrows = [...picker.querySelectorAll('[data-face-frame-scroll]')];
     let active = false;
@@ -55,7 +69,7 @@ export function initializeFaceFramePreviews(doc = document) {
       status.textContent = choice.dataset.faceFrameLabel;
       // Custom destinations and incomplete native pairs retain their server-rendered exit.
       if (exit?.dataset.faceGuideDestination !== 'filtered_catalogue' || !anchor) return;
-      const next = facePreviewDestination(originalHref, suggested, [...selected], doc.location.href);
+      const next = facePreviewDestination(originalHref, suggested, [...selected], doc.location.href, facet);
       if (!next) return;
       anchor.setAttribute('href', next.href);
       exit.dataset.faceGuideShapes = next.shapes.join('|');

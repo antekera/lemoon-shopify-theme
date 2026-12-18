@@ -1,0 +1,37 @@
+{% doc %}
+  Normalizes the Spanish and English Shopify facet labels used by the eyewear catalogue.
+  @param {string} label - Visible Shopify filter option label.
+{% enddoc %}
+{%- liquid
+  assign label = label | strip | downcase
+  case label
+    when 'round'
+      echo 'redondo'
+    when 'rectangle', 'rectangular', 'rectángulo'
+      echo 'rectangular'
+    when 'cat eye', 'cat-eye'
+      echo 'ojo de gato'
+    when 'aviator'
+      echo 'aviador'
+    when 'geometric'
+      echo 'geométrico'
+    when 'square'
+      echo 'cuadrado'
+    when 'oval'
+      echo 'ovalado'
+    when 'panto', 'pantoscopic'
+      echo 'pantóstico'
+    when 'butterfly'
+      echo 'mariposa'
+    when 'acetate'
+      echo 'acetato'
+    when 'titanium'
+      echo 'titanio'
+    when 'wood'
+      echo 'madera'
+    when 'mixed'
+      echo 'mixto'
+    else
+      echo label
+  endcase
+-%}

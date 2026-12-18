@@ -1,0 +1,25 @@
+{% doc %}
+  Returns the native frame attribute with a fallback for products awaiting migration.
+  @param {product} product - Product with Shopify category metafields.
+  @param {string} attribute - Frame shape or material.
+  @param {boolean} [canonical] - Keep the quiz's existing shape vocabulary.
+{% enddoc %}
+{%- liquid
+  if attribute == 'shape'
+    assign entry = product.metafields.shopify['eyewear-frame-design'].value | first
+    assign value = entry.label.value | default: product.metafields.custom.frame_shape.value
+  else
+    assign entry = product.metafields.shopify['eyewear-frame-material'].value | first
+    assign value = entry.label.value | default: product.metafields.custom.frame_material.value
+  endif
+  if canonical
+    capture value
+      render 'lemoon-frame-facet-label', label: value
+    endcapture
+    assign value = value | strip
+    if value == 'tr-90'
+      assign value = 'TR-90'
+    endif
+  endif
+  echo value
+-%}

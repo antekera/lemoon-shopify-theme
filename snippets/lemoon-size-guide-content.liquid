@@ -12,14 +12,34 @@
   assign measurement_instance_id = size_guide_id | append: '-measurements'
   assign comparison_instance_id = size_guide_id | append: '-comparison'
   assign guide_page = settings.lemoon_size_guide_page
+  assign dimensions = product.metafields.custom.frame_dimensions.value
+  assign raw_frame_width = product.metafields.custom.frame_total_width_mm.value | default: dimensions.frame_width
+  assign frame_width = raw_frame_width | plus: 0
+  if raw_frame_width != frame_width or frame_width <= 0
+    assign frame_width = 0
+  endif
+  assign raw_lens_width = product.metafields.custom.lens_width_mm.value | default: dimensions.lens_width
+  assign raw_bridge_width = product.metafields.custom.bridge_width_mm.value | default: dimensions.bridge
+  assign lens_width = raw_lens_width | plus: 0
+  assign bridge_width = raw_bridge_width | plus: 0
+  if raw_lens_width == lens_width and raw_bridge_width == bridge_width and lens_width > 0 and bridge_width > 0
+    assign minimum_width = lens_width | times: 2 | plus: bridge_width
+    if frame_width < minimum_width
+      assign frame_width = 0
+    endif
+  endif
 -%}
 {%- if presentation == 'dialog' -%}
 {%- liquid
-  assign dimensions = product.metafields.custom.frame_dimensions.value
   assign measurement_keys = 'frame_width,lens_width,bridge,lens_height,temple' | split: ','
+  assign native_keys = 'frame_total_width_mm,lens_width_mm,bridge_width_mm,lens_height_mm,temple_length_mm' | split: ','
   assign measurement_count = 0
   for key in measurement_keys
-    assign measurement = dimensions[key]
+    assign native_key = native_keys[forloop.index0]
+    assign measurement = product.metafields.custom[native_key].value | default: dimensions[key]
+    if key == 'frame_width'
+      assign measurement = frame_width
+    endif
     assign numeric_measurement = measurement | plus: 0
     if measurement == numeric_measurement and numeric_measurement > 0
       assign measurement_count = measurement_count | plus: 1
@@ -37,7 +57,7 @@
     {%- endif -%}
     <div class="lemoon-size-guide__measurement-visual">
       {%- assign diagram_label = 'lemoon_size_guide.diagram_note' | t -%}
-      {% render 'lemoon-frame-measurement-diagram', instance_id: measurement_instance_id, label: diagram_label, product_measurements: true, dimensions: dimensions %}
+      {% render 'lemoon-frame-measurement-diagram', instance_id: measurement_instance_id, label: diagram_label, product_measurements: true, dimensions: dimensions, measurement_fields: product.metafields.custom, validated_total_width: frame_width %}
     </div>
   </section>
   <details class="lemoon-size-guide__comparison">
@@ -61,20 +81,21 @@
   unless active_tab == 'frame'
     assign active_tab = 'measurements'
   endunless
-  assign dimensions = product.metafields.custom.frame_dimensions.value
   assign measurement_keys = 'frame_width,lens_width,bridge,lens_height,temple' | split: ','
+  assign native_keys = 'frame_total_width_mm,lens_width_mm,bridge_width_mm,lens_height_mm,temple_length_mm' | split: ','
   assign measurement_count = 0
   for key in measurement_keys
-    assign measurement = dimensions[key]
+    assign native_key = native_keys[forloop.index0]
+    assign measurement = product.metafields.custom[native_key].value | default: dimensions[key]
+    if key == 'frame_width'
+      assign measurement = frame_width
+    endif
     assign numeric_measurement = measurement | plus: 0
     if measurement == numeric_measurement and numeric_measurement > 0
       assign measurement_count = measurement_count | plus: 1
     endif
   endfor
-  assign frame_shape = product.metafields.custom.frame_shape.value
-  assign frame_material = product.metafields.custom.frame_material.value
   assign frame_size = product.metafields.custom.frame_size.value
-  assign frame_width = product.metafields.custom.frame_width.value
   assign frame_weight = product.metafields.custom.frame_weight.value
   assign numeric_weight = frame_weight | plus: 0
   unless frame_weight == numeric_weight and numeric_weight > 0
@@ -93,15 +114,16 @@
     assign demo_dimensions = true
   endif
 -%}
+{%- capture frame_shape -%}{% render 'lemoon-frame-attribute', product: product, attribute: 'shape' %}{%- endcapture -%}
+{%- capture frame_material -%}{% render 'lemoon-frame-attribute', product: product, attribute: 'material' %}{%- endcapture -%}
 {%- capture frame_content -%}
-    {%- if frame_shape != blank or frame_material != blank or frame_weight != blank or gender != blank or frame_size != blank or frame_width != blank or face_shapes != blank -%}
+    {%- if frame_shape != blank or frame_material != blank or frame_weight != blank or gender != blank or frame_size != blank or face_shapes != blank -%}
     <dl class="lemoon-size-guide__specs">
       {%- if frame_shape != blank -%}<div><dt>{{ 'lemoon_pdp.shape' | t }}</dt><dd>{{ frame_shape | capitalize | escape }}</dd></div>{%- endif -%}
       {%- if frame_material != blank -%}<div><dt>{{ 'lemoon_pdp.material' | t }}</dt><dd>{{ frame_material | capitalize | escape }}</dd></div>{%- endif -%}
       {%- if frame_weight != blank -%}<div><dt>{{ 'lemoon_pdp.weight' | t }}</dt><dd>{{ frame_weight | escape }} g</dd></div>{%- endif -%}
       {%- if gender != blank -%}<div><dt>{{ 'lemoon_pdp.gender' | t }}</dt><dd>{{ gender | capitalize | escape }}</dd></div>{%- endif -%}
       {%- if frame_size != blank -%}<div><dt>{{ 'lemoon_pdp.size_label' | t }}</dt><dd>{{ frame_size | capitalize | escape }}</dd></div>{%- endif -%}
-      {%- if frame_width != blank -%}<div><dt>{{ 'lemoon_pdp.fit' | t }}</dt><dd>{{ frame_width | capitalize | escape }}</dd></div>{%- endif -%}
       {%- if face_shapes != blank -%}<div><dt>{{ 'lemoon_pdp.suggested_face_shapes' | t }}</dt><dd>{{ face_shapes | capitalize | escape }}</dd></div>{%- endif -%}
     </dl>
     {%- else -%}
@@ -123,12 +145,12 @@
 
   <section id="SizePanelMeasurements-{{ size_guide_id }}" class="lemoon-size-guide__panel" role="tabpanel" tabindex="0" aria-labelledby="SizeTabMeasurements-{{ size_guide_id }}" data-size-panel="measurements"{% unless active_tab == 'measurements' %} hidden{% endunless %}>
     <div class="lemoon-frame-information__grid">
-      {% render 'lemoon-frame-dimensions', dimensions: dimensions, demo_dimensions: demo_dimensions %}
+      {% render 'lemoon-frame-dimensions', dimensions: dimensions, measurement_fields: product.metafields.custom, validated_total_width: frame_width, demo_dimensions: demo_dimensions %}
       {%- if measurement_count > 0 -%}
         <div class="lemoon-frame-information__diagram">
           {%- assign diagram_id = size_guide_id | append: '-overview' -%}
           {%- assign diagram_label = 'lemoon_size_guide.diagram_note' | t -%}
-          {% render 'lemoon-frame-measurement-diagram', instance_id: diagram_id, label: diagram_label, show_measurement_values: true, dimensions: dimensions %}
+          {% render 'lemoon-frame-measurement-diagram', instance_id: diagram_id, label: diagram_label, show_measurement_values: true, dimensions: dimensions, measurement_fields: product.metafields.custom, validated_total_width: frame_width %}
         </div>
       {%- endif -%}
     </div>
