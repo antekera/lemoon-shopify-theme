@@ -6,7 +6,7 @@
 {%- liquid
   assign option_label = value.label | downcase
   assign shape = blank
-  if filter.param_name == 'filter.p.m.custom.frame_shape' or filter.param_name == 'filter.p.m.shopify.eyewear-frame-design'
+  if filter.param_name == 'filter.p.m.custom.frame_shape' or filter.param_name == 'filter.v.t.shopify.eyewear-frame-design'
     case option_label
       when 'redondo', 'round'
         assign shape = 'round'

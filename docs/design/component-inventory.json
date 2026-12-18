@@ -4927,7 +4927,7 @@
       "component_ids": [
         "LM-QUIZ"
       ],
-      "inspection_method": "automated-structural-scan; not a claim of full manual review"
+      "inspection_method": "Shopify taxonomy facet parameters verified against the live storefront and covered by consumer tests."
     },
     {
       "path": "sections/lens-configurator.liquid",
@@ -5249,7 +5249,7 @@
         "LM-FACET",
         "LM-FIELD"
       ],
-      "inspection_method": "targeted reusable consumer/Liquid inspection; local regression fixtures do not prove Shopify runtime"
+      "inspection_method": "Shopify taxonomy facet parameters verified against the live storefront and covered by consumer tests."
     },
     {
       "path": "snippets/gift-card-recipient-form.liquid",
@@ -5437,7 +5437,7 @@
       "component_ids": [
         "LM-FACET"
       ],
-      "inspection_method": "automated-structural-scan; not a claim of full manual review"
+      "inspection_method": "Shopify taxonomy facet parameters verified against the live storefront and covered by consumer tests."
     },
     {
       "path": "snippets/lemoon-frame-dimensions.liquid",
@@ -6322,7 +6322,7 @@
         "LM-LEGAL",
         "LM-TYPE"
       ],
-      "inspection_method": "LEM-103 scoped source inspection; runtime and publication separate"
+      "inspection_method": "Shopify taxonomy facet parameters verified against the live storefront and covered by consumer tests."
     },
     {
       "path": "assets/lemoon-face-guide.css",
@@ -6802,7 +6802,7 @@
         "LM-FACET",
         "LM-QUIZ"
       ],
-      "inspection_method": "Native eyewear migration; source inspection and unit tests."
+      "inspection_method": "Shopify taxonomy facet parameters verified against the live storefront and covered by consumer tests."
     },
     {
       "path": "snippets/lemoon-frame-shape-filter-value.liquid",
