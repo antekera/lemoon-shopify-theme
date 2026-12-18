@@ -522,7 +522,7 @@ El acceso y el diálogo se muestran solo cuando el tipo, una etiqueta explícita
 <a id="lm-facet"></a>
 ### LM-FACET · Filtros, chips activos y sorting
 
-La colección traduce parámetros históricos a los valores expuestos por Shopify. Si falta una equivalencia conserva la navegación y los filtros disponibles. [Valores de facetas](../../snippets/lemoon-frame-facet-json.liquid) con [etiquetas normalizadas en español e inglés](../../snippets/lemoon-frame-facet-label.liquid).
+La colección traduce parámetros históricos a los valores de taxonomía expuestos por Shopify bajo `filter.v.t.shopify.*`. Si falta una equivalencia conserva la navegación y los filtros disponibles. [Valores de facetas](../../snippets/lemoon-frame-facet-json.liquid) con [etiquetas normalizadas en español e inglés](../../snippets/lemoon-frame-facet-label.liquid).
 
 **Disponibilidad actual:** reutilizable. Entrada: [facets.liquid](../../snippets/facets.liquid). results, filtros y formularios nativos; el átomo select no decide políticas de ordenación. [Receta de integración](../components/recipes/search-sort.md).
 
@@ -914,7 +914,7 @@ El newsletter del footer se omite en envíos y entregas por handle o sufijo de p
 <a id="lm-legal"></a>
 ### LM-LEGAL · Páginas legales, guías y servicios
 
-La guía de rostros busca cada forma editorial en la faceta activa y usa sus valores reales en los enlaces. Las formas sin valor publicado conservan la alternativa de catálogo. [Resolución de forma](../../snippets/lemoon-frame-shape-filter-value.liquid).
+La guía de rostros busca cada forma editorial en la faceta nativa `filter.v.t.shopify.eyewear-frame-design` o en la faceta histórica y usa sus valores reales en los enlaces. Las formas sin valor publicado conservan la alternativa de catálogo. [Resolución de forma](../../snippets/lemoon-frame-shape-filter-value.liquid).
 
 **Disponibilidad actual:** composición de sección. Entrada: [lemoon-guide-page.liquid](../../sections/lemoon-guide-page.liquid). Guías/servicios y shell legal tienen settings y tipografía propios; conservar políticas nativas. [Receta de integración](../components/recipes/guide-help.md).
 
@@ -971,7 +971,7 @@ Los identificadores de traducción de las seis formas admitidas sustituyen espac
 <a id="lm-quiz"></a>
 ### LM-QUIZ · Quiz de estilo
 
-El quiz utiliza valores reales de la faceta nativa para forma y material si resuelven la selección completa. Conserva la fuente histórica cuando se necesita y está disponible. [Valores de facetas](../../snippets/lemoon-frame-facet-json.liquid).
+El quiz utiliza los parámetros `filter.v.t.shopify.*` y los valores reales de las facetas nativas para forma y material si resuelven la selección completa. Conserva la fuente histórica cuando se necesita y está disponible. [Valores de facetas](../../snippets/lemoon-frame-facet-json.liquid).
 
 **Disponibilidad actual:** composición de sección. Entrada: [lemoon-style-quiz.liquid](../../sections/lemoon-style-quiz.liquid). Flujo y estado pertenecen a su JS; no se extrae un motor de quiz. [Receta de integración](../components/recipes/catalogue-states.md).
 
