@@ -14,7 +14,7 @@
   endcapture
   assign frame_product = frame_product | strip
 -%}
-<lemoon-eyewear class="lemoon-pdp page-width" data-product-id="{{ product.id }}" data-cart-url="{{ routes.cart_url }}" data-configurator-url="{{ product.url | escape }}"{% if product.metafields.custom.prescription_type.value != blank %} data-hide-frame-only{% endif %}>
+<lemoon-eyewear class="lemoon-pdp page-width" data-product-id="{{ product.id }}" data-cart-url="{{ routes.cart_url }}" data-configurator-url="{{ product.url | escape }}"{% if product.metafields.shopify['lens-type'].value != blank or product.metafields.custom.prescription_type.value != blank %} data-hide-frame-only{% endif %}>
   <div class="lemoon-pdp__grid">
     <div class="lemoon-mobile-summary lemoon-product-summary{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}">
       {% render 'lemoon-breadcrumb', collection: collection, product: product %}
@@ -146,7 +146,7 @@
         <button type="submit" data-add hidden class="button button--full-width"{% unless current_variant.available %} disabled{% endunless %}><span data-add-label>{% if current_variant.available %}{{ 'lemoon_pdp.buy_frame' | t }}{% else %}{{ 'products.product.sold_out' | t }}{% endif %}</span>{%- render 'loading-spinner' -%}</button>
         {% assign frame_button_disabled = false %}
         {% assign hide_frame_action = false %}
-        {% if product.metafields.custom.prescription_type.value != blank %}{% assign hide_frame_action = true %}{% endif %}
+        {% if product.metafields.shopify['lens-type'].value != blank or product.metafields.custom.prescription_type.value != blank %}{% assign hide_frame_action = true %}{% endif %}
         {% unless current_variant.available %}{% assign frame_button_disabled = true %}{% endunless %}
         {% render 'lemoon-select-lenses-button', context: 'eyewear', product: product, disabled: frame_button_disabled %}
         {% render 'lemoon-frame-only-button', context: 'eyewear', disabled: frame_button_disabled, initially_hidden: hide_frame_action %}

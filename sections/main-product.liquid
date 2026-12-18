@@ -412,7 +412,7 @@
                 {%- when 'buy_buttons' -%}
                   {% assign variant_picker_blocks = section.blocks | where: 'type', 'variant_picker' %}
                   {% assign hide_direct_purchase = false %}
-                  {% if product.metafields.custom.prescription_type.value != blank %}{% assign hide_direct_purchase = true %}{% endif %}
+                  {% if product.metafields.shopify['lens-type'].value != blank or product.metafields.custom.prescription_type.value != blank %}{% assign hide_direct_purchase = true %}{% endif %}
                   {% if variant_picker_blocks.size == 0 %}
                     {% render 'lemoon-product-size-guide', product: product, section_id: section.id %}
                   {% endif %}

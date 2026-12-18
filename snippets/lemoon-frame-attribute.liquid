@@ -8,20 +8,17 @@
   if attribute == 'shape'
     assign entry = product.metafields.shopify['eyewear-frame-design'].value | first
     assign value = entry.label.value | default: product.metafields.custom.frame_shape.value
-    if canonical
-      assign value = value | downcase
-      if value == 'rectángulo'
-        assign value = 'rectangular'
-      endif
-    endif
   else
     assign entry = product.metafields.shopify['eyewear-frame-material'].value | first
     assign value = entry.label.value | default: product.metafields.custom.frame_material.value
-    if canonical
-      assign value = value | downcase
-      if value == 'tr-90'
-        assign value = 'TR-90'
-      endif
+  endif
+  if canonical
+    capture value
+      render 'lemoon-frame-facet-label', label: value
+    endcapture
+    assign value = value | strip
+    if value == 'tr-90'
+      assign value = 'TR-90'
     endif
   endif
   echo value
