@@ -10,7 +10,7 @@
   assign ordered_shapes = ordered_shapes | concat: all_shapes | uniq
   assign picker_id = 'FaceFrames-' | append: instance_id | append: '-' | append: block.id
 -%}
-<div class="lemoon-face-guide__picker" data-face-frame-picker hidden>
+<div class="lemoon-face-guide__picker" data-face-frame-picker hidden data-face-frame-filter-param="{{ shape_filter.param_name | escape }}">
   <div class="lemoon-face-guide__picker-heading">
     <h3 id="{{ picker_id }}-title">{{ 'sections.lemoon_face_guide.preview.title' | t }}</h3>
     <div class="lemoon-face-guide__carousel-actions">
@@ -21,13 +21,8 @@
   <p class="lemoon-face-guide__picker-hint">{{ 'sections.lemoon_face_guide.preview.hint' | t }}</p>
   <div class="lemoon-face-guide__carousel" id="{{ picker_id }}" role="group" aria-labelledby="{{ picker_id }}-title" data-face-frame-carousel>
     {%- for frame_value in ordered_shapes -%}
+      {%- capture matched_value -%}{% render 'lemoon-frame-shape-filter-value', filter: shape_filter, shape: frame_value %}{%- endcapture -%}
       {%- liquid
-        assign available = false
-        for filter_value in shape_filter.values
-          if filter_value.value == frame_value
-            assign available = true
-          endif
-        endfor
         assign suggested = false
         if frame_value == block.settings.shape_1 or frame_value == block.settings.shape_2
           assign suggested = true
@@ -57,8 +52,8 @@
         endif
         assign visual_id = picker_id | append: '-' | append: forloop.index
       -%}
-      {%- if available and frame_icon != blank -%}
-        <button class="lemoon-face-guide__choice" type="button" data-face-frame-value="{{ frame_value | escape }}"{% if suggested %} data-face-frame-suggested{% endif %} data-face-frame-label="{{ shape_label | escape }}" aria-pressed="false">
+      {%- if matched_value != blank and frame_icon != blank -%}
+        <button class="lemoon-face-guide__choice" type="button" data-face-frame-value="{{ frame_value | escape }}" data-face-frame-filter-value="{{ matched_value | escape }}"{% if suggested %} data-face-frame-suggested{% endif %} data-face-frame-label="{{ shape_label | escape }}" aria-pressed="false">
           <span class="lemoon-face-guide__choice-tag{% if suggested %} lemoon-face-guide__choice-tag--suggested{% endif %}"{% unless suggested %} aria-hidden="true"{% endunless %}>{% if suggested %}{{ 'sections.lemoon_face_guide.preview.suggested' | t }}{% endif %}</span>
           <span class="lemoon-face-guide__frame-art" aria-hidden="true">{% render 'lemoon-quiz-visual', group: 'shape', value: frame_icon, visual_id: visual_id %}</span>
           <span>{{ shape_label | escape }}</span>

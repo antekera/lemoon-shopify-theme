@@ -25,6 +25,11 @@ export function buildQuizCollectionURL(answers = {}, config) {
     const selected = answers[axis] ?? [];
     if (!Array.isArray(selected) || selected.some(value => typeof value !== 'string')) fail(axis);
     if (!selected.length) continue;
+    const nativeSource = PRODUCT_VALUES[axis] ? config.nativeFrameFilters?.[axis] : null;
+    const native = nativeSource && selected.every((code) => {
+      const legacy = PRODUCT_VALUES[axis][code];
+      return legacy && Object.hasOwn(nativeSource.values ?? {}, legacy.toLowerCase());
+    }) ? nativeSource : null;
     const values = [];
     for (const code of new Set(selected)) {
       if (axis === 'category') {
@@ -34,7 +39,10 @@ export function buildQuizCollectionURL(answers = {}, config) {
         values.push(...types);
       } else if (PRODUCT_VALUES[axis]) {
         if (!Object.hasOwn(PRODUCT_VALUES[axis], code)) fail(axis);
-        values.push(PRODUCT_VALUES[axis][code]);
+        const legacy = PRODUCT_VALUES[axis][code];
+        const value = native ? native.values?.[legacy.toLowerCase()] : legacy;
+        if (typeof value !== 'string' || !value) fail(axis);
+        values.push(value);
       } else {
         if (!TRAIT_CODES[axis].includes(code) || !Array.isArray(config.traits)) fail(axis);
         // The existing neutral family includes legacy brown/light classifications.
@@ -51,7 +59,7 @@ export function buildQuizCollectionURL(answers = {}, config) {
       }
     }
     const parameter = axis === 'category' ? 'filter.p.product_type'
-      : PRODUCT_VALUES[axis] ? `filter.p.m.custom.frame_${axis}` : `filter.v.m.custom.style_filter_${axis}`;
+      : PRODUCT_VALUES[axis] ? (native?.param ?? 'filter.p.m.custom.frame_' + axis) : `filter.v.m.custom.style_filter_${axis}`;
     if (!Array.isArray(config.availableFilters) || !config.availableFilters.includes(parameter)) fail(`unavailable ${parameter}`);
     // Match Shopify's native facet forms: one parameter for each selected value.
     for (const value of new Set(values)) params.append(parameter, value);

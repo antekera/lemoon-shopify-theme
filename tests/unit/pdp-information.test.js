@@ -26,6 +26,21 @@ describe('PDP merchant information and policy-backed confidence', () => {
     expect(details).toContain('Las medidas de este armazón aún no están disponibles.');
   });
 
+  it('reads individual measurements and native lens types without legacy product metadata', () => {
+    const context = pdpInformationContext();
+    const engine = pdpInformationEngine();
+    delete context.product.metafields.custom.frame_dimensions;
+    Object.assign(context.product.metafields.custom, {
+      lens_width_mm: { value: 54 },
+      bridge_width_mm: { value: 17 },
+      temple_length_mm: { value: 145 },
+    });
+    context.product.metafields.shopify = { 'lens-type': { value: [{ label: { value: 'Monofocal' } }] } };
+    const details = engine.renderFileSync('lemoon-frame-information', { ...context, instance_id: 'native-only' });
+    expect(details.match(/data-mm="[^"]+"/g)?.sort()).toEqual(['data-mm="145"', 'data-mm="17"', 'data-mm="54"']);
+    expect(engine.renderFileSync('lemoon-select-lenses-button', { ...context, context: 'eyewear' })).toContain('data-configure');
+  });
+
   it('escapes the plain-text intro while retaining its merchant wording', () => {
     const context = pdpInformationContext();
     context.product.description = '<p>Acetato & metal <em>liviano</em>.</p><p>Detalles.</p>';

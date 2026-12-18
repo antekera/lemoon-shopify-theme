@@ -8,19 +8,19 @@
   @param {string} instance_id - Parent section ID for unique decorative art instances.
   @param {string} catalogue_url - Localized all-products collection route.
 {% enddoc %}
+{%- capture first_filter_value -%}{% render 'lemoon-frame-shape-filter-value', filter: shape_filter, shape: block.settings.shape_1 %}{%- endcapture -%}
+{%- capture second_filter_value -%}{% render 'lemoon-frame-shape-filter-value', filter: shape_filter, shape: block.settings.shape_2 %}{%- endcapture -%}
 {%- liquid
   assign first_value = block.settings.shape_1
   assign second_value = block.settings.shape_2
   assign first_available = false
   assign second_available = false
-  for value in shape_filter.values
-    if value.value == first_value
-      assign first_available = true
-    endif
-    if value.value == second_value
-      assign second_available = true
-    endif
-  endfor
+  if first_filter_value != blank
+    assign first_available = true
+  endif
+  if second_filter_value != blank
+    assign second_available = true
+  endif
   assign first_shape_key = first_value | replace: 'é', 'e' | replace: ' ', '_'
   assign second_shape_key = second_value | replace: 'é', 'e' | replace: ' ', '_'
   assign first_key = 'sections.lemoon_face_guide.shapes.' | append: first_shape_key
@@ -30,8 +30,8 @@
   assign first_label = block.settings.shape_1_label | default: first_label
   assign second_label = block.settings.shape_2_label | default: second_label
   assign parameter = shape_filter.param_name | url_encode
-  assign encoded_first = first_value | url_encode
-  assign encoded_second = second_value | url_encode
+  assign encoded_first = first_filter_value | url_encode
+  assign encoded_second = second_filter_value | url_encode
   assign destination = catalogue_url
   assign filtered = false
   if first_available and second_available and first_value != second_value
@@ -55,10 +55,12 @@
     {%- liquid
       assign frame_value = first_value
       assign frame_label = first_label
+      assign filter_value = first_filter_value
       assign available = first_available
       if position == 2
         assign frame_value = second_value
         assign frame_label = second_label
+        assign filter_value = second_filter_value
         assign available = second_available
       endif
       assign frame_icon = 'round'
@@ -75,7 +77,7 @@
           assign frame_icon = 'cat-eye'
       endcase
       assign visual_id = instance_id | append: '-' | append: block.id | append: '-frame-' | append: position
-      assign encoded_value = frame_value | url_encode
+      assign encoded_value = filter_value | url_encode
       assign frame_url = catalogue_url | append: '?' | append: parameter | append: '=' | append: encoded_value
     -%}
     {%- if available -%}

@@ -1,0 +1,12 @@
+{% doc %}
+  Resolves a frame shape from the collection filter without hardcoding store-specific IDs.
+  @param {object} filter - Current frame shape facet.
+  @param {string} shape - Canonical frame shape name.
+{% enddoc %}
+{%- for option in filter.values -%}
+  {%- capture label -%}{% render 'lemoon-frame-facet-label', label: option.label %}{%- endcapture -%}
+  {%- if option.value == shape or label == shape -%}
+    {{- option.value -}}
+    {%- break -%}
+  {%- endif -%}
+{%- endfor -%}

@@ -183,17 +183,33 @@
 
   const init = () => {
     document.querySelectorAll('.lemoon-plp').forEach((root) => {
-      // Old shape links filtered by tag; use only the native metafield filter.
-      if (root.dataset.legacyShape) {
-        const destination = new URL(root.dataset.collectionUrl, window.location.origin);
-        destination.search = window.location.search;
-        if (!destination.searchParams.has('filter.p.m.custom.frame_shape')) {
-          destination.searchParams.set('filter.p.m.custom.frame_shape', root.dataset.legacyShape);
+      const destination = new URL(root.dataset.collectionUrl, window.location.origin);
+      destination.search = window.location.search;
+      const nativeFrames = JSON.parse(root.dataset.nativeFrameFilters || '{}');
+      let translated = false;
+      let tagLinkTranslated = false;
+      for (const axis of ['shape', 'material']) {
+        const legacy = 'filter.p.m.custom.frame_' + axis;
+        const values = destination.searchParams.getAll(legacy);
+        if (axis === 'shape' && root.dataset.legacyShape && !values.length)
+          values.push(root.dataset.legacyShape);
+        const native = nativeFrames[axis];
+        const converted = native && values.map(value => native.values[value.toLowerCase()]);
+        if (converted?.length && converted.every(Boolean)) {
+          for (const value of converted)
+            if (!destination.searchParams.getAll(native.param).includes(value))
+              destination.searchParams.append(native.param, value);
+          destination.searchParams.delete(legacy);
+          translated = true;
+        } else if (axis === 'shape' && root.dataset.legacyShape && values.length && (!native || native.legacyAvailable)) {
+          if (!destination.searchParams.has(legacy)) destination.searchParams.set(legacy, values[0]);
+          tagLinkTranslated = true;
         }
+      }
+      if (translated || tagLinkTranslated) {
         destination.searchParams.delete('page');
-        ['filter.v.price.gte', 'filter.v.price.lte'].forEach((key) => {
+        for (const key of ['filter.v.price.gte', 'filter.v.price.lte'])
           if (!destination.searchParams.get(key)) destination.searchParams.delete(key);
-        });
         window.location.replace(destination.href);
         return;
       }
