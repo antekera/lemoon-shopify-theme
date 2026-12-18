@@ -70,7 +70,7 @@
               assign quantity_rule_soldout = true
             endif
           -%}
-          {%- if product.metafields.custom.frame_material.value != blank -%}
+          {%- if product.metafields.shopify['eyewear-frame-material'].value != blank or product.metafields.custom.frame_material.value != blank -%}
             {%- assign frame_button_disabled = false -%}
             {%- if product.selected_or_first_available_variant.available == false or quantity_rule_soldout or product.selected_or_first_available_variant == null -%}
               {%- assign frame_button_disabled = true -%}

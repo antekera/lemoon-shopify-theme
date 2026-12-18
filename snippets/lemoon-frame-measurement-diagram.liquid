@@ -3,6 +3,8 @@
   @param {string} instance_id - Unique prefix for accessible SVG titles and paint IDs.
   @param {boolean} [product_measurements] - Show compact named HTML references only when explicitly true.
   @param {object} [dimensions] - Native positive numeric product measurements in millimeters.
+  @param {number} [validated_total_width] - Total width already checked against lenses and bridge.
+  @param {object} [measurement_fields] - Individual numeric product metafields.
   @param {boolean} [show_measurement_values] - Annotate diagram markers without adding a second list.
   @param {string} label - Localized description of both views.
 {% enddoc %}
@@ -11,11 +13,19 @@
   if product_measurements == true or show_measurement_values == true
     assign show_values = true
   endif
-  assign frame_number = dimensions.frame_width | plus: 0
-  assign lens_number = dimensions.lens_width | plus: 0
-  assign bridge_number = dimensions.bridge | plus: 0
-  assign height_number = dimensions.lens_height | plus: 0
-  assign temple_number = dimensions.temple | plus: 0
+  assign frame_value = measurement_fields.frame_total_width_mm.value | default: dimensions.frame_width
+  if measurement_fields != blank
+    assign frame_value = validated_total_width
+  endif
+  assign frame_number = frame_value | plus: 0
+  assign lens_value = measurement_fields.lens_width_mm.value | default: dimensions.lens_width
+  assign lens_number = lens_value | plus: 0
+  assign bridge_value = measurement_fields.bridge_width_mm.value | default: dimensions.bridge
+  assign bridge_number = bridge_value | plus: 0
+  assign height_value = measurement_fields.lens_height_mm.value | default: dimensions.lens_height
+  assign height_number = height_value | plus: 0
+  assign temple_value = measurement_fields.temple_length_mm.value | default: dimensions.temple
+  assign temple_number = temple_value | plus: 0
 -%}
 <figure class="lemoon-measurement-diagram">
   <div class="lemoon-measurement-diagram__views">
@@ -55,7 +65,7 @@
           <path d="M17 52V59M383 52V59M39.8 192V208M175.06 192V208M363 64.48H397M363 179.66H397M175.06 103V131M224.94 103V131" stroke-opacity=".28"/>
         </g>
         <g fill="currentColor" stroke="none" font-family="inherit" font-size="16" text-anchor="middle" aria-hidden="true">
-          <text x="200" y="27">A{% if show_values and dimensions.frame_width == frame_number and frame_number > 0 %}<tspan font-size="12"> · {{ frame_number }} mm</tspan>{% endif %}</text><text x="107.43" y="240">B{% if show_values and dimensions.lens_width == lens_number and lens_number > 0 %}<tspan font-size="12"> · {{ lens_number }} mm</tspan>{% endif %}</text><text x="200" y="164">C{% if show_values and dimensions.bridge == bridge_number and bridge_number > 0 %}<tspan font-size="12"> · {{ bridge_number }} mm</tspan>{% endif %}</text><text x="398" y="129" text-anchor="end">D{% if show_values and dimensions.lens_height == height_number and height_number > 0 %}<tspan font-size="12"> · {{ height_number }} mm</tspan>{% endif %}</text>
+          <text x="200" y="27">A{% if show_values and frame_value == frame_number and frame_number > 0 %}<tspan font-size="12"> · {{ frame_number }} mm</tspan>{% endif %}</text><text x="107.43" y="240">B{% if show_values and lens_value == lens_number and lens_number > 0 %}<tspan font-size="12"> · {{ lens_number }} mm</tspan>{% endif %}</text><text x="200" y="164">C{% if show_values and bridge_value == bridge_number and bridge_number > 0 %}<tspan font-size="12"> · {{ bridge_number }} mm</tspan>{% endif %}</text><text x="398" y="129" text-anchor="end">D{% if show_values and height_value == height_number and height_number > 0 %}<tspan font-size="12"> · {{ height_number }} mm</tspan>{% endif %}</text>
         </g>
       </svg>
       <p class="lemoon-measurement-diagram__view-name">{{ 'lemoon_size_guide.front_view' | t }}</p>
@@ -83,7 +93,7 @@
           <path d="M40 46C111 43 188 35 251 27C292 22 318 37 336 64C350 86 360 108 374 128M35 40L45 52M368 132L380 124"/>
           <path d="M40 80V38M342 146L380 126" stroke-opacity=".28"/>
         </g>
-        <text x="197" y="18" fill="currentColor" stroke="none" font-family="inherit" font-size="16" text-anchor="middle" aria-hidden="true">E{% if show_values and dimensions.temple == temple_number and temple_number > 0 %}<tspan font-size="12"> · {{ temple_number }} mm</tspan>{% endif %}</text>
+        <text x="197" y="18" fill="currentColor" stroke="none" font-family="inherit" font-size="16" text-anchor="middle" aria-hidden="true">E{% if show_values and temple_value == temple_number and temple_number > 0 %}<tspan font-size="12"> · {{ temple_number }} mm</tspan>{% endif %}</text>
       </svg>
       <p class="lemoon-measurement-diagram__view-name">{{ 'lemoon_size_guide.side_view' | t }}</p>
     </div>
@@ -91,12 +101,17 @@
   {%- if product_measurements == true -%}
     {%- liquid
       assign measurement_keys = 'frame_width,lens_width,bridge,lens_height,temple' | split: ','
+      assign native_keys = 'frame_total_width_mm,lens_width_mm,bridge_width_mm,lens_height_mm,temple_length_mm' | split: ','
       assign measurement_markers = 'A,B,C,D,E' | split: ','
     -%}
     <dl class="lemoon-measurement-diagram__values" aria-label="{{ 'lemoon_pdp.measurements_tab' | t }}">
       {%- for key in measurement_keys -%}
         {%- liquid
-          assign measurement = dimensions[key]
+          assign native_key = native_keys[forloop.index0]
+          assign measurement = measurement_fields[native_key].value | default: dimensions[key]
+          if key == 'frame_width' and measurement_fields != blank
+            assign measurement = frame_value
+          endif
           assign numeric_measurement = measurement | plus: 0
           assign label_key = 'lemoon_pdp.' | append: key
         -%}

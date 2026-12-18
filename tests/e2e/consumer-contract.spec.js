@@ -9,6 +9,18 @@ for (const scenario of Object.keys(baseline.dom)) {
     // Pure parsed DOM before controllers upgrade it; interaction tests below load
     // the local fixture shell and actual global.js separately.
     await page.goto(`${fixture(scenario)}&runtime=0`);
+    if (['collection-preferred', 'collection-fallback', 'collection-relevance'].includes(scenario)) {
+      const collection = page.locator('.lemoon-plp');
+      const facetRoot = collection.locator('[data-hidden-filter-params]');
+      const nativeFilters = await collection.getAttribute('data-native-frame-filters');
+      expect(JSON.parse(nativeFilters)).toEqual({ shape: null, material: null });
+      const hiddenFilters = (await facetRoot.getAttribute('data-hidden-filter-params')).split(',');
+      expect(hiddenFilters.pop()).toBe('filter.v.t.shopify.lens-type');
+
+      // Assert the new filter metadata above, then compare the rest to the original baseline.
+      await collection.evaluate(node => node.removeAttribute('data-native-frame-filters'));
+      await facetRoot.evaluate((node, filters) => node.setAttribute('data-hidden-filter-params', filters), hiddenFilters.join(','));
+    }
     expect(await page.locator('body').evaluate(consumerSemanticContract)).toEqual(baseline.dom[scenario]);
   });
 }

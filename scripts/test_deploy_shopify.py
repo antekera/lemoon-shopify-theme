@@ -12,7 +12,7 @@ from unittest.mock import patch
 import deploy_shopify
 
 
-STORE = "lemoon-8277.myshopify.com"
+STORE = "pzsrt4-1u.myshopify.com"
 LIVE_ID = "155307737256"
 
 
@@ -52,13 +52,14 @@ class ProductionDeploymentTests(unittest.TestCase):
         self.assertEqual(deploy_shopify.normalize_store(STORE), STORE)
 
     def test_other_stores_and_url_injection_are_rejected(self):
-        for store in (
-            "", None, "other.myshopify.com", "pzsrt4-1u.myshopify.com", "lemoon.cl",
-            "lemoon-8277.myshopify.com.evil.test", "https://evil.test/lemoon-8277.myshopify.com",
-            "https://lemoon-8277.myshopify.com@evil.test", "https://evil.test@lemoon-8277.myshopify.com",
-            "lemoon-8277.myshopify.com:443", "lemoon-8277.myshopify.com/admin",
-            "lemoon-8277.myshopify.com?store=other", "lemoon-8277.myshopify.com\n--store=other",
-        ):
+        invalid_targets = (
+            "", None, "other.myshopify.com", "lemoon-admin.myshopify.com", "lemoon.cl",
+            f"{STORE}.evil.test", f"https://evil.test/{STORE}",
+            f"https://{STORE}@evil.test", f"https://evil.test@{STORE}",
+            f"{STORE}:443", f"{STORE}/admin",
+            f"{STORE}?store=other", f"{STORE}\n--store=other",
+        )
+        for store in invalid_targets:
             with self.subTest(store=store):
                 with self.assertRaises(ValueError):
                     deploy_shopify.normalize_store(store)

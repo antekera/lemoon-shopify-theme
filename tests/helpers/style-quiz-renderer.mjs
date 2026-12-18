@@ -139,13 +139,13 @@ export function fixtureProducts(scenario = 'default') {
   return products;
 }
 
-export function renderQuizSection({ scenario = 'default', products = fixtureProducts(scenario), language = 'es', sectionId = 'quiz-fixture', traits = quizDictionary(), types = ['Óptico', 'Ópticos', 'Optical', 'Solar', 'Solares', 'Lentes de sol', 'Sunglasses'], dictionaryPages = 1, availableFilters = quizAvailableFilters() } = {}) {
+export function renderQuizSection({ scenario = 'default', products = fixtureProducts(scenario), language = 'es', sectionId = 'quiz-fixture', traits = quizDictionary(), types = ['Óptico', 'Ópticos', 'Optical', 'Solar', 'Solares', 'Lentes de sol', 'Sunglasses'], dictionaryPages = 1, availableFilters = quizAvailableFilters(), filterValues = {} } = {}) {
   const collection = { handle: 'quiz-fixture', url: '/collections/quiz-fixture', title: 'Colección de prueba', products, products_count: products.length, all_products_count: products.length };
   const engine = createQuizEngine({ language });
   engine.options.globals.shop.types = types;
   return `<section id="shopify-section-${escape(sectionId)}">${engine.renderFileSync('lemoon-style-quiz', {
     section: { id: sectionId, settings: { catalogue: collection, padding_top: 64, padding_bottom: 64 }, blocks: [] },
-    collection, collections: { 'quiz-fixture': collection, all: { ...collection, filters: availableFilters.map(param_name => ({ param_name })) } }, all_products: Object.fromEntries(products.map(product => [product.handle, product])),
+    collection, collections: { 'quiz-fixture': collection, all: { ...collection, filters: availableFilters.map(param_name => ({ param_name, values: filterValues[param_name] ?? [] })) } }, all_products: Object.fromEntries(products.map(product => [product.handle, product])),
     // Shopify Liquid exposes system.id as a number, unlike Admin GraphQL GIDs.
     metaobjects: { lemoon_style_trait: { values: traits.map(({ id, group, code }) => ({ system: { id: Number(id.split('/').at(-1)) }, ...quizTrait(group, code) })) } },
     paginate: { pages: dictionaryPages, current_page: 1, items: traits.length },

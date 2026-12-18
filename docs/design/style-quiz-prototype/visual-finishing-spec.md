@@ -9,7 +9,7 @@ Especificación de implementación local, 05-11-2026. Base inspeccionada: `941b2
 | Fuente | Uso / comprobación |
 | --- | --- |
 | [DESIGN.md](../../../DESIGN.md), [marca](../brand-guidelines.md), [brief LEM-82](../brand-strategy.md) | Leídos: paleta, tipos, composición, semántica comercial y accesibilidad |
-| [Estrategia del quiz](../2026-11-05-style-quiz-strategy.md), [entrega funcional](implementation-stage-1.md), [inventario LM-QUIZ](../component-inventory.md#lm-quiz) | Leídos: límites funcionales y propuesta de segunda etapa |
+| [Estrategia del quiz](../2026-11-05-style-quiz-strategy.md), [verificación funcional en Shopify](../../catalog/style-quiz.md#verificaciones-en-shopify), [inventario LM-QUIZ](../component-inventory.md#lm-quiz) | Leídos: límites funcionales y propuesta de segunda etapa |
 | [Figma aprobado como outline](https://www.figma.com/design/Z6qNxx6rSmYAbA1q23yvs1), [registro del prototipo](README.md) | Referencia localizada y registro leído. **No se abrió Figma en esta revisión**; no se atribuyen medidas nuevas a sus frames |
 | Capturas reales locales | Inspeccionadas con `view_image`: `/tmp/lem-11-shopify-qa-2026-11-05/390-intro.png`, `820-details.png`, `1440-intro.png` y `/tmp/lem-11-results-grid-2026-11-05/390-results.png` |
 | `assets/lemoon-style-quiz.css`, `snippets/lemoon-quiz-visual.liquid`, `snippets/lemoon-quiz-options.liquid` | Inspección de selectores, muestras y estados actuales; no es nueva QA de navegador |

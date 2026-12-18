@@ -4,7 +4,7 @@ description: Shopify development and automatic production deployment workflow
 
 # Theme workflow
 
-- Store: `lemoon-8277.myshopify.com`; public domain `lemoon.cl`.
+- Store: `pzsrt4-1u.myshopify.com`; public domain `lemoon.cl`.
 - Development theme: `189557964968`. Run `shopify theme dev` for scoped local work; explicit dev pushes still use the dev theme.
 - Git integration: feature PRs → human validation → `develop`; release PRs `develop` → `main`. Before any feature merge or auto-merge, follow [human review before develop](git-conventions.md#human-review-before-develop).
 

@@ -20,8 +20,10 @@
   "price": {{ variant.price | json }},
   "available": {{ variant.available | json }},
   "attributes": {
-    "shape": [{{ product.metafields.custom.frame_shape.value | json }}],
-    "material": [{{ product.metafields.custom.frame_material.value | json }}],
+    {%- capture frame_shape -%}{% render 'lemoon-frame-attribute', product: product, attribute: 'shape', canonical: true %}{%- endcapture -%}
+    {%- capture frame_material -%}{% render 'lemoon-frame-attribute', product: product, attribute: 'material', canonical: true %}{%- endcapture -%}
+    "shape": [{% if frame_shape == blank %}null{% else %}{{ frame_shape | json }}{% endif %}],
+    "material": [{% if frame_material == blank %}null{% else %}{{ frame_material | json }}{% endif %}],
     {%- assign groups = 'color,finish,pattern,transparency,use,presence' | split: ',' -%}
     {%- for group in groups -%}
       {%- assign has_variant_group = false -%}

@@ -13,7 +13,7 @@
     if product.tags contains 'armazón' or product.tags contains 'armazon' or product.tags contains 'lemoon-menu-sol' or product.tags contains 'lemoon-menu-opticos'
       assign is_frame = true
     endif
-    if product.metafields.custom.frame_shape.value != blank or product.metafields.custom.frame_size.value != blank or product.metafields.custom.frame_dimensions.value != blank
+    if product.metafields.shopify['eyewear-frame-design'].value != blank or product.metafields.custom.frame_shape.value != blank or product.metafields.custom.lens_width_mm.value != blank or product.metafields.custom.frame_size.value != blank or product.metafields.custom.frame_dimensions.value != blank
       assign is_frame = true
     endif
   endif

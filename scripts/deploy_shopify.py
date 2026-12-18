@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 
 
-STORE = "lemoon-8277.myshopify.com"
+STORE = "pzsrt4-1u.myshopify.com"
 MARKER = "assets/lemoon-deployment.json"
 BOOTSTRAP_SHA = "3264927f5e4129cca605469acbe7007e95747208"
 THEME_DIRECTORIES = {"assets", "config", "layout", "locales", "sections", "snippets", "templates", "blocks"}
@@ -23,8 +23,8 @@ def normalize_store(value):
         raise ValueError("Production store must be a hostname")
     host = value.strip().removeprefix("https://").rstrip("/").lower()
     if host != STORE:
-        raise ValueError("Production store must be lemoon-8277.myshopify.com")
-    return host
+        raise ValueError(f"Production store must be {STORE}")
+    return STORE
 
 
 def deployment_allowed(event, ref):

@@ -147,6 +147,11 @@
               ]{% unless forloop.last %},{% endunless %}
             {%- endfor -%}
           },
+          {%- assign frame_design_filter = collections['all'].filters | where: 'param_name', 'filter.v.t.shopify.eyewear-frame-design' | first -%}
+          {%- assign frame_material_filter = collections['all'].filters | where: 'param_name', 'filter.v.t.shopify.eyewear-frame-material' | first -%}
+          {%- if frame_design_filter != blank or frame_material_filter != blank -%}
+            "nativeFrameFilters": {% render 'lemoon-frame-facet-json', filters: collections['all'].filters %},
+          {%- endif -%}
           "availableFilters": [
             {%- for native_filter in collections['all'].filters -%}
               {{ native_filter.param_name | json }}{% unless forloop.last %},{% endunless %}
