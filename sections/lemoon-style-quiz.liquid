@@ -12,6 +12,7 @@
     data-next-label="{{ 'sections.lemoon_style_quiz_v2.next' | t | escape }}"
     data-result-label="{{ 'sections.lemoon_style_quiz_v2.results_cta' | t | escape }}"
     data-step-label="{{ 'sections.lemoon_style_quiz_v2.step_status' | t | escape }}"
+    data-empty-label="{{ 'sections.lemoon_style_quiz_v2.no_matches' | t | escape }}"
     data-error-label="{{ 'sections.lemoon_style_quiz_v2.loading_error' | t | escape }}">
     <script>
       document.currentScript.parentElement.classList.add('lemoon-quiz--enhancing');
@@ -40,11 +41,11 @@
         {%- endif -%}
       </div>
     </header>
-    <p class="lemoon-quiz__status" data-quiz-status role="status" aria-live="polite" aria-atomic="true"></p>
+    <p class="lemoon-quiz__status" data-quiz-status tabindex="-1" role="status" aria-live="polite" aria-atomic="true"></p>
     <form class="lemoon-quiz__flow" data-quiz-form hidden>
-      {%- assign stage_names = 'category,shape,color,details,use,presence' | split: ',' -%}
+      {%- assign stage_names = 'category,shape,color,details,use' | split: ',' -%}
       <div class="lemoon-quiz__navigation">
-        <div class="lemoon-quiz__progress" data-quiz-progress role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" aria-label="{{ 'sections.lemoon_style_quiz_v2.steps' | t | escape }}">
+        <div class="lemoon-quiz__progress" data-quiz-progress role="progressbar" aria-valuemin="0" aria-valuemax="{{ stage_names.size }}" aria-valuenow="0" aria-label="{{ 'sections.lemoon_style_quiz_v2.steps' | t | escape }}">
           {%- for stage in stage_names -%}
             <span class="lemoon-quiz__segment" data-quiz-segment="{{ stage }}" data-complete="false" aria-hidden="true"></span>
           {%- endfor -%}
@@ -81,31 +82,6 @@
               {%- when 'use' -%}
                 {% render 'lemoon-quiz-options', group: 'use', options: 'work,everyday,going_out,outdoors', section_id: section.id %}
                 <p class="lemoon-quiz__hint" data-quiz-use-note data-optical-label="{{ 'sections.lemoon_style_quiz_v2.use_note' | t | escape }}" data-sun-label="{{ 'sections.lemoon_style_quiz_v2.sun_use_note' | t | escape }}">{{ 'sections.lemoon_style_quiz_v2.use_note' | t }}</p>
-              {%- when 'presence' -%}
-                {% render 'lemoon-quiz-options', group: 'presence', options: 'compact,medium,oversize', section_id: section.id %}
-                <details class="lemoon-quiz__measures" data-quiz-measures>
-                  <summary><span>{{ 'sections.lemoon_style_quiz_v2.measures.title' | t }}</span>{% render 'lemoon-icon', icon: 'chevron-down', size: 20 %}</summary>
-                  <p>{{ 'sections.lemoon_style_quiz_v2.measures.intro' | t }}</p>
-                  <p class="lemoon-quiz__measure-numbers">{{ 'sections.lemoon_style_quiz_v2.measures.numbers' | t }}</p>
-                  <p>{{ 'sections.lemoon_style_quiz_v2.measures.labels' | t }}</p>
-                  <div class="lemoon-quiz__measure-fields">
-                    {%- assign measure_names = 'lens_width,bridge,temple' | split: ',' -%}
-                    {%- assign measure_examples = '50,18,140' | split: ',' -%}
-                    {%- for measure in measure_names -%}
-                      {%- assign measure_label = 'sections.lemoon_style_quiz_v2.measures.' | append: measure -%}
-                      <div>
-                        <label for="QuizMeasure-{{ section.id }}-{{ measure }}">{{ measure_label | t }}</label>
-                        <input id="QuizMeasure-{{ section.id }}-{{ measure }}" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="{{ measure_examples[forloop.index0] }}" data-quiz-measure="{{ measure }}" aria-describedby="QuizMeasureNote-{{ section.id }} QuizMeasureStatus-{{ section.id }}">
-                      </div>
-                    {%- endfor -%}
-                  </div>
-                  <p id="QuizMeasureStatus-{{ section.id }}" class="lemoon-quiz__measure-feedback" role="status" aria-live="polite" aria-atomic="true" data-quiz-measure-status
-                    data-invalid-label="{{ 'sections.lemoon_style_quiz_v2.measures.invalid' | t | escape }}"
-                    data-suggestion-label="{{ 'sections.lemoon_style_quiz_v2.measures.suggestion' | t | escape }}"
-                    data-manual-label="{{ 'sections.lemoon_style_quiz_v2.measures.manual' | t | escape }}"></p>
-                  <p id="QuizMeasureNote-{{ section.id }}">{{ 'sections.lemoon_style_quiz_v2.measures.note' | t }}</p>
-                </details>
-                <p class="lemoon-quiz__hint">{{ 'sections.lemoon_style_quiz_v2.presence_note' | t }}</p>
             {%- endcase -%}
           </div>
         </fieldset>

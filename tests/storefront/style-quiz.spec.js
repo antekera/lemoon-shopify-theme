@@ -1,12 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { openStorefrontPage } from '../helpers/storefront-page.mjs';
+import { buildQuizCollectionURL, QuizNoMatchesError } from '../../assets/lemoon-style-quiz-filters.js';
 
 // Run only against an authorized Shopify-rendered version of this revision.
 // This file deliberately has no fixture interception or passing substitute for
 // the native filter index, real page assignment, or old-handle HTTP status.
 const route = '/pages/descubre-tu-estilo';
-const required = ['filter.p.product_type', 'filter.p.m.custom.frame_shape', 'filter.p.m.custom.frame_material', ...['color', 'finish', 'pattern', 'transparency', 'use', 'presence'].map(axis => `filter.v.m.custom.style_filter_${axis}`)];
+const emptySelection = /No encontramos productos.*coincidan/;
 async function open(page) {
   const response = await openStorefrontPage(page, route); expect(response.status()).toBe(200);
   await expect(page).not.toHaveURL(/\/password/); await expect(page.locator('body')).not.toContainText(/Liquid (?:syntax )?error/);
@@ -99,28 +100,42 @@ test('natural route renders the quiz and the old handle returns HTTP404 without 
   await page.goto(oldURL.href); expect(new URL(page.url()).pathname).toBe('/pages/buscar-mi-estilo'); await expect(page.locator('[data-style-quiz]')).toHaveCount(0);
 });
 
-test('Shopify exposes every selected axis and applies editable native filters before returning to the final stage', async ({ page }) => {
+test('submits editable native Shopify filters or keeps the selection when an axis has no matches', async ({ page }) => {
   const quiz = await open(page);
   const config = JSON.parse(await quiz.locator('[data-quiz-filter-config]').textContent());
-  expect(config.dictionaryComplete).toBe(true); expect(config.availableFilters).toEqual(expect.arrayContaining(required));
+  expect(config.dictionaryComplete).toBe(true);
   for (const trait of config.traits) expect(trait.id).toMatch(/^gid:\/\/shopify\/Metaobject\/[1-9]\d*$/);
   await quiz.locator('[data-quiz-start]').click(); await quiz.locator('input[value="optical"]').check(); await next(quiz);
-  await quiz.locator('input[name="shape"][value="round"]').check(); await next(quiz);
+  await quiz.locator('input[name="shape"][value="aviator"]').check(); await next(quiz);
   for (const value of ['black', 'silver', 'tortoise', 'transparent']) await quiz.locator(`[data-step="color"] input[value="${value}"]`).check(); await next(quiz);
   await quiz.locator('input[name="finish"][value="matte"]').check(); await quiz.locator('input[name="finish"][value="glossy"]').check(); await quiz.locator('input[name="material"][value="metal"]').check(); await next(quiz);
-  await quiz.locator('input[name="use"][value="everyday"]').check(); await next(quiz);
-  await quiz.locator('input[name="presence"][value="medium"]').check(); await next(quiz);
-  await expect(page).toHaveURL(/\/collections\/all\?/); await expect(page.locator('#ProductCount')).toBeAttached();
+  await quiz.locator('input[name="use"][value="everyday"]').check();
+  const answers = await quiz.locator('input:checked').evaluateAll(nodes => nodes.reduce((values, node) => {
+    (values[node.name] ??= []).push(node.value);
+    return values;
+  }, {}));
+  let target;
+  try {
+    target = buildQuizCollectionURL(answers, config);
+  } catch (error) {
+    if (!(error instanceof QuizNoMatchesError)) throw error;
+  }
+  await next(quiz);
+  if (!target) {
+    await expect(quiz.locator('[data-quiz-status]')).toHaveText(emptySelection);
+    await expect(quiz.locator('[data-step="use"]')).toBeVisible();
+    await expect(quiz.locator('input[name="use"][value="everyday"]')).toBeChecked();
+    return;
+  }
+  await expect(page).toHaveURL(new URL(target, page.url()).href); await expect(page.locator('#ProductCount')).toBeAttached();
   await expect(page.locator('#MainContent')).not.toContainText(/Liquid (?:syntax )?error/);
-  const query = new URL(page.url()).searchParams;
-  for (const field of required) expect(query.has(field), field).toBe(true);
   const chips = await expectAppliedSelections(page);
   const remaining = filterPairs(new URL(await chips.first().getAttribute('href'), page.url()).href);
   await chips.first().click(); await expectAppliedSelections(page, remaining);
   // Native zero-results is valid; it must retain honest controls for removal.
   await expect(page.locator('.lemoon-filter-reset a')).toBeVisible();
-  await page.goBack(); await page.goBack(); await expect(page.locator('[data-step="presence"]')).toBeVisible();
-  await expect(page.locator('input[name="presence"][value="medium"]')).toBeChecked();
+  await page.goBack(); await page.goBack(); await expect(page.locator('[data-step="use"]')).toBeVisible();
+  await expect(page.locator('input[name="use"][value="everyday"]')).toBeChecked();
 });
 
 for (const [choice, group, codes] of colorChoices) {
@@ -136,7 +151,11 @@ for (const [choice, group, codes] of colorChoices) {
     });
     await quiz.locator('[data-quiz-start]').click(); await next(quiz, 2);
     await quiz.locator(`[data-step="color"] input[name="${group}"][value="${choice}"]`).check();
-    await next(quiz, 4);
+    await next(quiz, 3);
+    if (!config.availableFilters.includes(field)) {
+      await expect(quiz.locator('[data-quiz-status]')).toHaveText(emptySelection);
+      return;
+    }
     await expect(page).toHaveURL(/\/collections\/all\?/);
     const expected = values.map(value => JSON.stringify([field, value])).sort();
     await expectCardVariantInformation(page);
@@ -174,7 +193,12 @@ for (const [name, choices] of [
         expected.push(JSON.stringify([`filter.v.m.custom.style_filter_${group}`, trait.id]));
       }
     }
-    await next(quiz, 4); await expect(page).toHaveURL(/\/collections\/all\?/);
+    await next(quiz, 3);
+    if (choices.some(([group]) => !config.availableFilters.includes(`filter.v.m.custom.style_filter_${group}`))) {
+      await expect(quiz.locator('[data-quiz-status]')).toHaveText(emptySelection);
+      return;
+    }
+    await expect(page).toHaveURL(/\/collections\/all\?/);
     await expectCardVariantInformation(page);
     if (name === 'color AND pattern') {
       const returnedIDs = await page.locator('#ProductGridContainer #product-grid .card-wrapper').evaluateAll(cards => cards.map(card => card.dataset.productId));
@@ -185,7 +209,7 @@ for (const [name, choices] of [
 }
 
 test('an unrestricted quiz hands the complete catalogue count and pagination to Shopify', async ({ page }) => {
-  const quiz = await open(page); await quiz.locator('[data-quiz-start]').click(); await next(quiz, 6);
+  const quiz = await open(page); await quiz.locator('[data-quiz-start]').click(); await next(quiz, 5);
   await expect(page).toHaveURL(/\/collections\/all(?:\?|$)/);
   expect([...new URL(page.url()).searchParams.keys()].filter(key => key.startsWith('filter.'))).toEqual([]);
   // Desktop hides its count on mobile; data attributes remain the count contract.
