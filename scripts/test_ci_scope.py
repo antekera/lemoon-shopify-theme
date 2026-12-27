@@ -45,13 +45,20 @@ class ScopeTests(unittest.TestCase):
         self.git("commit", "-qm", "fixture change", "--allow-empty")
         return self.git("rev-parse", "HEAD").strip()
 
-    def root_lock(self, version, *, dev=True, root=None, lock_version=3):
+    def root_lock(self, version, *, dev=True, root=None, lock_version=3,
+                  vitest_version="5.0.3"):
+        manifest = self.root / "package.json"
+        if not manifest.exists():
+            manifest.write_text(json.dumps({"devDependencies": {"vitest": "5.0.3"}}))
+        packages = {
+            "": root if root is not None else {"devDependencies": {"vitest": "5.0.3"}},
+            "node_modules/vite": {"version": version, "dev": dev},
+        }
+        if vitest_version is not None:
+            packages["node_modules/vitest"] = {"version": vitest_version, "dev": True}
         (self.root / "package-lock.json").write_text(json.dumps({
             "lockfileVersion": lock_version,
-            "packages": {
-                "": root if root is not None else {"devDependencies": {"vitest": "5.0.3"}},
-                "node_modules/vite": {"version": version, "dev": dev},
-            },
+            "packages": packages,
         }))
 
     def scope(self, base=None):
@@ -127,6 +134,28 @@ class ScopeTests(unittest.TestCase):
         self.write("assets/test.css")
         self.commit()
         self.assertEqual(self.scope(base), (True, "runtime-or-unknown-path"))
+
+    def test_direct_dev_dependency_must_be_locked_at_the_declared_version(self):
+        for before, after in (("5.0.3", None), (None, "5.0.3"), ("5.0.3", "5.0.4")):
+            with self.subTest(before=before, after=after):
+                self.root_lock("8.3.2", vitest_version=before)
+                base = self.commit()
+                self.root_lock("8.4.6", vitest_version=after)
+                self.commit()
+                self.assertEqual(self.scope(base), (True, "runtime-or-unknown-path"))
+
+    def test_root_lock_must_match_manifest_and_use_exact_pins(self):
+        for manifest_version, lock_version in (("5.0.4", "5.0.3"), ("^5.0.3", "^5.0.3")):
+            with self.subTest(manifest_version=manifest_version, lock_version=lock_version):
+                (self.root / "package.json").write_text(json.dumps({
+                    "devDependencies": {"vitest": manifest_version},
+                }))
+                root = {"devDependencies": {"vitest": lock_version}}
+                self.root_lock("8.3.2", root=root)
+                base = self.commit()
+                self.root_lock("8.4.6", root=root)
+                self.commit()
+                self.assertEqual(self.scope(base), (True, "runtime-or-unknown-path"))
 
     def test_mutated_or_uncertain_lock_requires_audit(self):
         runtime_root = {

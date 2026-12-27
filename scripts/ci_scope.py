@@ -23,6 +23,7 @@ NON_RUNTIME_FILES = frozenset({
 })
 SHA = re.compile(r"[0-9a-fA-F]{40}")
 ROOT_LOCK = "package-lock.json"
+EXACT_VERSION = re.compile(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}")
 
 
 def is_non_runtime(path):
@@ -45,8 +46,12 @@ def dev_only_root_lock(revision, cwd):
         raise ValueError("Expected an npm package graph")
     root = packages.pop("")
     dev_dependencies = root.get("devDependencies")
-    if not isinstance(dev_dependencies, dict) or not dev_dependencies or any(
-        field in root for field in ("dependencies", "optionalDependencies", "peerDependencies", "workspaces")
+    manifest = json.loads(subprocess.check_output(["git", "show", f"{revision}:package.json"], cwd=cwd))
+    runtime_fields = ("dependencies", "optionalDependencies", "peerDependencies", "workspaces")
+    if (
+        not isinstance(dev_dependencies, dict) or not dev_dependencies
+        or not isinstance(manifest, dict) or manifest.get("devDependencies") != dev_dependencies
+        or any(field in root or field in manifest for field in runtime_fields)
     ):
         raise ValueError("Expected a development-only root package")
     if not packages or any(
@@ -56,6 +61,12 @@ def dev_only_root_lock(revision, cwd):
         for path, package in packages.items()
     ):
         raise ValueError("Expected exclusively development packages without local links")
+    if any(
+        not isinstance(version, str) or not EXACT_VERSION.fullmatch(version)
+        or packages.get(f"node_modules/{name}", {}).get("version") != version
+        for name, version in dev_dependencies.items()
+    ):
+        raise ValueError("Expected every direct development dependency at its pinned version")
     return lock, root, packages
 
 
