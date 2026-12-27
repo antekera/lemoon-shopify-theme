@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Route Lighthouse by PR impact; unknown paths require the full audit."""
 
+import json
 import os
 from pathlib import Path
 import re
@@ -21,6 +22,7 @@ NON_RUNTIME_FILES = frozenset({
     "scripts/test_deploy_shopify.py",
 })
 SHA = re.compile(r"[0-9a-fA-F]{40}")
+ROOT_LOCK = "package-lock.json"
 
 
 def is_non_runtime(path):
@@ -29,6 +31,42 @@ def is_non_runtime(path):
         or path in NON_RUNTIME_FILES
         or ("/" not in path and path.lower().endswith(".md"))
     )
+
+
+def dev_only_root_lock(revision, cwd):
+    entry = subprocess.check_output(["git", "ls-tree", revision, "--", ROOT_LOCK], cwd=cwd)
+    if not entry.startswith(b"100644 blob "):
+        raise ValueError("Expected a regular root lockfile")
+    lock = json.loads(subprocess.check_output(["git", "show", f"{revision}:{ROOT_LOCK}"], cwd=cwd))
+    if not isinstance(lock, dict) or lock.get("lockfileVersion") != 3:
+        raise ValueError("Expected an npm v3 lockfile")
+    packages = lock.pop("packages", None)
+    if not isinstance(packages, dict) or not isinstance(packages.get(""), dict):
+        raise ValueError("Expected an npm package graph")
+    root = packages.pop("")
+    dev_dependencies = root.get("devDependencies")
+    if not isinstance(dev_dependencies, dict) or not dev_dependencies or any(
+        field in root for field in ("dependencies", "optionalDependencies", "peerDependencies", "workspaces")
+    ):
+        raise ValueError("Expected a development-only root package")
+    if not packages or any(
+        not path.startswith("node_modules/") or not isinstance(package, dict)
+        or not isinstance(package.get("version"), str)
+        or package.get("dev") is not True or "link" in package
+        for path, package in packages.items()
+    ):
+        raise ValueError("Expected exclusively development packages without local links")
+    return lock, root, packages
+
+
+def is_root_tooling_update(base, head, cwd):
+    try:
+        ancestor = subprocess.check_output(["git", "merge-base", base, head], cwd=cwd).decode().strip()
+        old_header, old_root, old_packages = dev_only_root_lock(ancestor, cwd)
+        new_header, new_root, new_packages = dev_only_root_lock(head, cwd)
+    except (ValueError, subprocess.CalledProcessError):
+        return False
+    return old_header == new_header and old_root == new_root and old_packages != new_packages
 
 
 def determine_scope(event, base="", head="", cwd=None):
@@ -43,8 +81,10 @@ def determine_scope(event, base="", head="", cwd=None):
         ["git", "diff", "--no-renames", "--name-only", "-z", f"{base}...{head}"],
         cwd=cwd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     )
-    paths = os.fsdecode(result.stdout).split("\0")
-    runtime = any(not is_non_runtime(path) for path in paths if path)
+    paths = [path for path in os.fsdecode(result.stdout).split("\0") if path]
+    if paths == [ROOT_LOCK] and is_root_tooling_update(base, head, cwd):
+        return False, "root-dev-lock-only"
+    runtime = any(not is_non_runtime(path) for path in paths)
     return runtime, "runtime-or-unknown-path" if runtime else "known-non-runtime-only"
 
 

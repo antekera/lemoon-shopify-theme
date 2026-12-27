@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Behavioral CI-routing regressions using disposable Git repositories."""
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -43,6 +44,15 @@ class ScopeTests(unittest.TestCase):
         self.git("add", "--all")
         self.git("commit", "-qm", "fixture change", "--allow-empty")
         return self.git("rev-parse", "HEAD").strip()
+
+    def root_lock(self, version, *, dev=True, root=None, lock_version=3):
+        (self.root / "package-lock.json").write_text(json.dumps({
+            "lockfileVersion": lock_version,
+            "packages": {
+                "": root if root is not None else {"devDependencies": {"vitest": "5.0.3"}},
+                "node_modules/vite": {"version": version, "dev": dev},
+            },
+        }))
 
     def scope(self, base=None):
         return ci_scope.determine_scope(
@@ -95,6 +105,55 @@ class ScopeTests(unittest.TestCase):
         self.write("assets/test.css")
         self.commit()
         self.assertTrue(self.scope()[0])
+
+    def test_root_dev_lock_only_skips(self):
+        self.root_lock("8.3.2")
+        base = self.commit()
+        self.root_lock("8.4.6")
+        self.commit()
+        self.assertEqual(self.scope(base), (False, "root-dev-lock-only"))
+        result = self.cli(base=base)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / "output").read_text(),
+                         "runtime_changed=false\nreason=root-dev-lock-only\n")
+
+    def test_dev_lock_mixed_with_any_other_path_requires_audit(self):
+        self.root_lock("8.3.2")
+        base = self.commit()
+        self.root_lock("8.4.6")
+        self.write("docs/tooling.md")
+        self.commit()
+        self.assertEqual(self.scope(base), (True, "runtime-or-unknown-path"))
+        self.write("assets/test.css")
+        self.commit()
+        self.assertEqual(self.scope(base), (True, "runtime-or-unknown-path"))
+
+    def test_mutated_or_uncertain_lock_requires_audit(self):
+        runtime_root = {
+            "devDependencies": {"vitest": "5.0.3"},
+            "dependencies": {"vite": "8.3.2"},
+        }
+        for before, after in (
+            ({}, {"dev": False}),
+            ({"dev": False}, {}),
+            ({"root": runtime_root}, {"root": runtime_root}),
+            ({}, {"root": {"devDependencies": {"vitest": "5.1.0"}}}),
+            ({}, {"lock_version": 2}),
+        ):
+            with self.subTest(before=before, after=after):
+                self.root_lock("8.3.2", **before)
+                base = self.commit()
+                self.root_lock("8.4.6", **after)
+                self.commit()
+                self.assertEqual(self.scope(base), (True, "runtime-or-unknown-path"))
+        self.root_lock("8.3.2")
+        base = self.commit()
+        self.write("package-lock.json")
+        self.commit()
+        self.assertEqual(self.scope(base), (True, "runtime-or-unknown-path"))
+        self.git("rm", "package-lock.json")
+        self.commit()
+        self.assertEqual(self.scope(base), (True, "runtime-or-unknown-path"))
 
     def test_empty_diff_skips(self):
         self.assertEqual(self.scope(), (False, "known-non-runtime-only"))
