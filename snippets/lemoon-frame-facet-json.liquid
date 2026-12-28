@@ -19,7 +19,7 @@
       "values": {
         {%- for option in native_filter.values -%}
           {%- capture label -%}{% render 'lemoon-frame-facet-label', label: option.label %}{%- endcapture -%}
-          {{ label | json | replace: '<', '\u003c' }}: {{ option.value | json | replace: '<', '\u003c' }}{% unless forloop.last %},{% endunless %}
+          {{ label | strip | json | replace: '<', '\u003c' }}: {{ option.value | json | replace: '<', '\u003c' }}{% unless forloop.last %},{% endunless %}
         {%- endfor -%}
       }
     }{% endif %}{% unless forloop.last %},{% endunless %}

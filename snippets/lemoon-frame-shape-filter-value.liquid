@@ -5,6 +5,7 @@
 {% enddoc %}
 {%- for option in filter.values -%}
   {%- capture label -%}{% render 'lemoon-frame-facet-label', label: option.label %}{%- endcapture -%}
+  {%- assign label = label | strip -%}
   {%- if option.value == shape or label == shape -%}
     {{- option.value -}}
     {%- break -%}

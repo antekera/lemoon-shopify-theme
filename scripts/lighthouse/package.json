@@ -11,5 +11,17 @@
     "playwright": "1.63.0",
     "pngjs": "7.0.0",
     "puppeteer": "25.16.0"
+  },
+  "overrides": {
+    "ws@7": "7.5.16",
+    "ws@8": "8.23.4",
+    "tar-fs@3": "3.1.5",
+    "tmp": "0.2.7",
+    "@sentry/node": {
+      "cookie": "0.7.2"
+    },
+    "get-uri@6.0.5": {
+      "basic-ftp": "6.2.8"
+    }
   }
 }

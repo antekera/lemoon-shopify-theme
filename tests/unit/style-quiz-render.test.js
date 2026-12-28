@@ -47,12 +47,12 @@ it('keeps SVG definitions unique across two instances and resolves local referen
   }
   expect(referenceCount).toBeGreaterThan(0); expect(new Set(allIds).size).toBe(allIds.length);
 });
-it('renders six accessible stages and a bottom back action without a skip or budget stage', () => {
+it('renders five accessible stages and a bottom back action without a skip or budget stage', () => {
   const html = renderQuizSection();
-  expect([...html.matchAll(/data-step="([^"]+)"/g)].map(row => row[1])).toEqual(['category', 'shape', 'color', 'details', 'use', 'presence']);
-  expect(html.match(/data-quiz-segment=/g)).toHaveLength(6);
-  expect(html).toContain('role="progressbar"'); expect(html).toContain('aria-valuemax="6"');
-  expect(html).not.toContain('data-quiz-skip'); expect(html).toMatch(/lemoon-quiz__actions[\s\S]*data-quiz-back/);
+  expect([...html.matchAll(/data-step="([^"]+)"/g)].map(row => row[1])).toEqual(['category', 'shape', 'color', 'details', 'use']);
+  expect(html.match(/data-quiz-segment=/g)).toHaveLength(5);
+  expect(html).toContain('role="progressbar"'); expect(html).toContain('aria-valuemax="5"');
+  expect(html).not.toMatch(/data-quiz-skip|data-quiz-measure|value="oversize"/); expect(html).toMatch(/lemoon-quiz__actions[\s\S]*data-quiz-back/);
 });
 it('retains the seven color choices and independent Carey/transparency criteria', () => {
   const html = renderQuizSection();

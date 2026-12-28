@@ -11,13 +11,21 @@ const TRAIT_CODES = {
 const AXES = ['category', 'shape', 'material', ...Object.keys(TRAIT_CODES)];
 const fail = criterion => { throw new Error(`Invalid quiz filter configuration: ${criterion}`); };
 
-/** Build a native collection URL. Never discard a selected, unmapped criterion. */
+export class QuizNoMatchesError extends Error {
+  constructor(criterion) {
+    super(`No catalogue matches for quiz criterion: ${criterion}`);
+  }
+}
+
+/** Build a native collection URL from filters Shopify currently exposes. */
 export function buildQuizCollectionURL(answers = {}, config) {
   if (!config || typeof config.collectionUrl !== 'string' || config.dictionaryComplete === false) fail('collection/dictionary');
   // A relative, unfiltered collection path works with localized Shopify routes too.
   if (!/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?collections\/[a-z0-9][a-z0-9-]*\/?$/i.test(config.collectionUrl)) fail('collection URL');
   if (!answers || typeof answers !== 'object' || Array.isArray(answers)) fail('answers');
+  if (!Array.isArray(config.availableFilters)) fail('available filters');
   const params = new URLSearchParams();
+  let unmatched;
   for (const [axis, values] of Object.entries(answers)) {
     if (!AXES.includes(axis) && (!Array.isArray(values) || values.length)) fail(axis);
   }
@@ -25,22 +33,24 @@ export function buildQuizCollectionURL(answers = {}, config) {
     const selected = answers[axis] ?? [];
     if (!Array.isArray(selected) || selected.some(value => typeof value !== 'string')) fail(axis);
     if (!selected.length) continue;
-    const nativeSource = PRODUCT_VALUES[axis] ? config.nativeFrameFilters?.[axis] : null;
-    const native = nativeSource && selected.every((code) => {
-      const legacy = PRODUCT_VALUES[axis][code];
-      return legacy && Object.hasOwn(nativeSource.values ?? {}, legacy.toLowerCase());
-    }) ? nativeSource : null;
+    const productValues = PRODUCT_VALUES[axis];
+    const legacyParam = `filter.p.m.custom.frame_${axis}`;
+    const nativeSource = productValues ? config.nativeFrameFilters?.[axis] : null;
+    const nativeValues = new Map(Object.entries(nativeSource?.values ?? {}).map(([label, value]) => [label.trim(), value]));
+    const native = nativeSource && config.availableFilters.includes(nativeSource.param)
+      && (!config.availableFilters.includes(legacyParam) || selected.every(code => nativeValues.has(productValues[code]?.toLowerCase())));
     const values = [];
     for (const code of new Set(selected)) {
       if (axis === 'category') {
         if (!['optical', 'sun'].includes(code)) fail(axis);
         const types = config.categories?.[code];
-        if (!Array.isArray(types) || !types.length || types.some(type => typeof type !== 'string' || !type.trim() || type.includes(','))) fail(axis);
+        if (!Array.isArray(types) || types.some(type => typeof type !== 'string' || !type.trim() || type.includes(','))) fail(axis);
         values.push(...types);
-      } else if (PRODUCT_VALUES[axis]) {
-        if (!Object.hasOwn(PRODUCT_VALUES[axis], code)) fail(axis);
-        const legacy = PRODUCT_VALUES[axis][code];
-        const value = native ? native.values?.[legacy.toLowerCase()] : legacy;
+      } else if (productValues) {
+        if (!Object.hasOwn(productValues, code)) fail(axis);
+        const legacy = productValues[code];
+        if (native && !nativeValues.has(legacy.toLowerCase())) continue;
+        const value = native ? nativeValues.get(legacy.toLowerCase()) : legacy;
         if (typeof value !== 'string' || !value) fail(axis);
         values.push(value);
       } else {
@@ -59,11 +69,15 @@ export function buildQuizCollectionURL(answers = {}, config) {
       }
     }
     const parameter = axis === 'category' ? 'filter.p.product_type'
-      : PRODUCT_VALUES[axis] ? (native?.param ?? 'filter.p.m.custom.frame_' + axis) : `filter.v.m.custom.style_filter_${axis}`;
-    if (!Array.isArray(config.availableFilters) || !config.availableFilters.includes(parameter)) fail(`unavailable ${parameter}`);
+      : productValues ? (native ? nativeSource.param : legacyParam) : `filter.v.m.custom.style_filter_${axis}`;
+    if (!values.length || !config.availableFilters.includes(parameter)) {
+      unmatched ??= axis;
+      continue;
+    }
     // Match Shopify's native facet forms: one parameter for each selected value.
     for (const value of new Set(values)) params.append(parameter, value);
   }
+  if (unmatched) throw new QuizNoMatchesError(unmatched);
   const query = params.toString();
   return config.collectionUrl + (query ? `?${query}` : '');
 }

@@ -52,23 +52,23 @@ for (const width of [390, 749, 750, 989, 990, 1440]) {
         await expect(action).toHaveCSS('font-weight', await action.getAttribute('data-quiz-back') !== null ? '400' : '500');
       }
       expect(await details.locator('.lemoon-quiz__hint').evaluate(node => parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(14);
-      await next(quiz, 2); await at(quiz, 'presence'); await quiz.locator('[data-quiz-measures] summary').click();
-      for (const field of await quiz.locator('[data-quiz-measure]').all()) { await expect(field).toHaveCSS('font-size', '16px'); await expect(field).toHaveCSS('font-weight', '400'); }
+      await next(quiz); await at(quiz, 'use');
+      await expect(quiz.getByRole('button', { name: 'Ver mi selección' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await quiz.screenshot({ path: testInfo.outputPath('readable-presence.png') });
+      await quiz.screenshot({ path: testInfo.outputPath('readable-final-step.png') });
     });
   });
 }
 
-test('six stages submit one native collection URL with all criteria and return from a rebuilt document', async ({ page }) => {
+test('five stages submit one native collection URL with all criteria and return from a rebuilt document', async ({ page }) => {
   await page.addInitScript(() => { window.__quizDocumentID = crypto.randomUUID(); });
   const quiz = await open(page); const documentID = await page.evaluate(() => window.__quizDocumentID); await start(quiz);
   await quiz.locator('input[name="category"][value="optical"]').check(); await next(quiz);
   for (const value of ['round', 'cat-eye']) await quiz.locator(`input[name="shape"][value="${value}"]`).check(); await next(quiz);
   for (const value of ['neutral', 'silver', 'tortoise', 'transparent']) await current(quiz, 'color').locator(`input[value="${value}"]`).check(); await next(quiz);
   for (const value of ['matte', 'glossy', 'tr90']) await current(quiz, 'details').locator(`input[value="${value}"]`).check(); await next(quiz);
-  await quiz.locator('input[name="use"][value="everyday"]').check(); await next(quiz);
-  await quiz.locator('input[name="presence"][value="oversize"]').check();
+  await quiz.locator('input[name="use"][value="everyday"]').check();
+  await expect(quiz.locator('[data-step="presence"], [data-quiz-measure]')).toHaveCount(0);
   const before = await selected(quiz);
   await expect(quiz.locator('[data-quiz-product], [data-quiz-results], [data-candidate]')).toHaveCount(0);
   await next(quiz); await expect(page).toHaveURL(/\/collections\/all\?/);
@@ -77,17 +77,17 @@ test('six stages submit one native collection URL with all criteria and return f
   expect(query.get('filter.p.m.custom.frame_material')).toBe('TR-90');
   expect(query.getAll('filter.v.m.custom.style_filter_color')).toHaveLength(4);
   expect(query.getAll('filter.v.m.custom.style_filter_finish')).toHaveLength(2);
-  for (const group of ['pattern', 'transparency', 'use', 'presence']) expect(query.has(`filter.v.m.custom.style_filter_${group}`)).toBe(true);
-  await page.goBack(); await at(page.locator('[data-style-quiz]'), 'presence');
+  for (const group of ['pattern', 'transparency', 'use']) expect(query.has(`filter.v.m.custom.style_filter_${group}`)).toBe(true);
+  await page.goBack(); await at(page.locator('[data-style-quiz]'), 'use');
   expect(await page.evaluate(() => window.__quizDocumentID), 'return must rebuild the quiz document rather than reuse bfcache').not.toBe(documentID);
   expect(await selected(page.locator('[data-style-quiz]'))).toEqual(before);
-  await page.reload(); await expect(current(page.locator('[data-style-quiz]'), 'presence')).toBeVisible();
+  await page.reload(); await expect(current(page.locator('[data-style-quiz]'), 'use')).toBeVisible();
   expect(await selected(page.locator('[data-style-quiz]'))).toEqual(before);
   expect(await page.evaluate(() => performance.getEntriesByType('navigation')[0].type)).toBe('reload');
 });
 
 test('skipping every answer navigates unrestricted instead of embedding a capped catalogue', async ({ page, baseURL }) => {
-  const quiz = await open(page); await start(quiz); await next(quiz, 6);
+  const quiz = await open(page); await start(quiz); await next(quiz, 5);
   await expect(page).toHaveURL(new URL('/collections/all', baseURL).href);
 });
 
@@ -157,35 +157,106 @@ for (const corrupt of ['unknown-code', 'wrong-version', 'wrong-path', 'malformed
   });
 }
 
-test('measurement suggestion, validation and manual override survive back, forward and reload', async ({ page }) => {
-  const quiz = await open(page); await start(quiz); await next(quiz, 5); await quiz.locator('[data-quiz-measures] summary').click();
-  const lens = quiz.locator('[data-quiz-measure="lens_width"]');
-  await lens.fill('abc'); await expect(lens).toHaveAttribute('aria-invalid', 'true');
-  await lens.fill('50'); await quiz.locator('[data-quiz-measure="bridge"]').fill('18'); await quiz.locator('[data-quiz-measure="temple"]').fill('140');
-  await expect(quiz.locator('input[name="presence"][value="medium"]')).toBeChecked(); await expect(lens).not.toHaveAttribute('aria-invalid', 'true');
-  const oversize = quiz.locator('input[name="presence"][value="oversize"]'); await oversize.check();
-  await expect(quiz.locator('[data-quiz-measure-status]')).toContainText('Mantuvimos tu elección');
-  await page.goBack(); await at(quiz, 'use'); await page.goForward(); await at(quiz, 'presence');
-  await expect(oversize).toBeChecked(); await expect(lens).toHaveValue('50'); await expect(quiz.locator('[data-quiz-measures]')).toHaveAttribute('open', '');
-  await page.reload(); await expect(oversize).toBeChecked(); await expect(lens).toHaveValue('50');
-  expect(await page.evaluate(() => history.state.lemoonStyleQuiz.presenceMode)).toBe('manual');
-  await lens.fill('48'); await expect(quiz.locator('input[name="presence"][value="compact"]')).toBeChecked();
-  await lens.fill(''); await expect(quiz.locator('input[name="presence"]:checked')).toHaveCount(0);
+test('an open quiz on the former size step resumes at Uso and goes back to Detalles without losing answers', async ({ page }) => {
+  const quiz = await open(page); await start(quiz); await next(quiz, 4);
+  await quiz.locator('input[name="use"][value="everyday"]').check();
+  await page.evaluate(() => {
+    const state = history.state;
+    const legacy = state.lemoonStyleQuiz;
+    legacy.version = 1;
+    legacy.answers.material = ['acetate'];
+    history.replaceState(state, '', '#style-quiz-use');
+    legacy.stage = 'presence';
+    legacy.position += 1;
+    legacy.trail.push('presence');
+    legacy.answers.presence = ['oversize'];
+    legacy.answers.material = ['metal'];
+    legacy.completed.push('use');
+    history.pushState(state, '', '#style-quiz-presence');
+  });
+  await page.reload();
+  await expect(page).toHaveURL(/#style-quiz-use$/);
+  await expect(current(quiz, 'use')).toBeVisible();
+  await expect(quiz.locator('input[name="use"][value="everyday"]')).toBeChecked();
+  await expect(quiz.locator('[data-step="presence"]')).toHaveCount(0);
+  await expect(quiz.getByRole('button', { name: 'Ver mi selección' })).toBeVisible();
+  await quiz.getByRole('button', { name: 'Volver' }).click();
+  await at(quiz, 'details');
+  await expect(quiz.locator('input[name="material"][value="metal"]')).toBeChecked();
+  await expect(quiz.locator('input[name="material"][value="acetate"]')).not.toBeChecked();
 });
 
-for (const missing of ['dictionary', 'exposure']) {
-  test(`missing ${missing} stops navigation visibly and preserves answers`, async ({ page }) => {
-    const quiz = await open(page, configTransform(config => {
-      if (missing === 'dictionary') config.traits = config.traits.filter(row => row.code !== 'matte');
-      else config.availableFilters = config.availableFilters.filter(key => !key.endsWith('style_filter_finish'));
+const nativeShape = 'filter.v.t.shopify.eyewear-frame-design';
+const nativeMaterial = 'filter.v.t.shopify.eyewear-frame-material';
+const taxonomyAviator = 'gid://shopify/TaxonomyValue/24847';
+const taxonomyMetal = 'gid://shopify/TaxonomyValue/20389';
+const transparency = 'filter.v.m.custom.style_filter_transparency';
+function useNativeFrameFilters(config) {
+  config.availableFilters = config.availableFilters.filter(key => !/custom\.frame_(shape|material)$/.test(key));
+  config.availableFilters.push(nativeShape, nativeMaterial);
+  config.nativeFrameFilters = {
+    shape: { param: nativeShape, legacyAvailable: false, values: { aviador: taxonomyAviator } },
+    material: { param: nativeMaterial, legacyAvailable: false, values: { metal: taxonomyMetal } },
+  };
+}
+
+for (const destination of ['1 producto de prueba', 'No se encontró ningún producto']) {
+  test(`opens the native collection with shape, material and transparency when it returns "${destination}"`, async ({ page }) => {
+    const quiz = await open(page, configTransform(useNativeFrameFilters));
+    // Shopify owns the matching result. This route-controlled response verifies the quiz
+    // hands off the same URL whether the catalogue has a result or an empty state.
+    await page.route('**/collections/all*', request => request.fulfill({
+      contentType: 'text/html; charset=utf-8', body: `<!doctype html><h1>Colección de prueba</h1><p role="status">${destination}</p>`,
     }));
-    await start(quiz); await next(quiz, 3); await quiz.locator('input[value="matte"]').check(); await next(quiz, 3);
-    await expect(current(quiz, 'presence')).toBeVisible(); await expect(quiz.locator('[data-quiz-status]')).toBeVisible();
-    await expect(quiz.locator('[data-quiz-status]')).toContainText('No pudimos'); await expect(quiz.locator('input[value="matte"]')).toBeChecked();
-    await expect(quiz.locator('[data-quiz-fallback] a')).toHaveAttribute('href', '/collections/all');
+    await start(quiz); await next(quiz);
+    await quiz.locator('input[name="shape"][value="aviator"]').check();
+    await quiz.locator('input[name="shape"][value="cat-eye"]').check(); await next(quiz);
+    await quiz.locator('input[name="transparency"][value="transparent"]').check(); await next(quiz);
+    await quiz.locator('input[name="material"][value="metal"]').check(); await next(quiz);
+    await quiz.getByRole('button', { name: 'Ver mi selección' }).click();
+    await expect(page).toHaveURL(/\/collections\/all\?/);
+    await expect(page.getByRole('status')).toHaveText(destination);
+    const query = new URL(page.url()).searchParams;
+    expect(query.getAll(nativeShape)).toEqual([taxonomyAviator]);
+    expect(query.get(nativeMaterial)).toBe(taxonomyMetal);
+    expect(query.get(transparency)).toMatch(/^gid:\/\/shopify\/Metaobject\/\d+$/);
+    expect([...query.keys()]).toEqual([nativeShape, nativeMaterial, transparency]);
+  });
+}
+
+for (const [stage, axis, value] of [
+  ['shape', 'shape', 'cat-eye'], ['details', 'material', 'acetate'], ['color', 'transparency', 'transparent'],
+]) {
+  test(`shows no matching results for unavailable ${axis} and retains the choice`, async ({ page }) => {
+    const quiz = await open(page, configTransform(config => {
+      useNativeFrameFilters(config);
+      config.availableFilters = config.availableFilters.filter(key => key !== transparency);
+    }));
+    await start(quiz);
+    const stages = ['category', 'shape', 'color', 'details', 'use'];
+    const input = quiz.locator(`input[name="${axis}"][value="${value}"]`);
+    const stepsToChoice = stages.indexOf(stage);
+    await next(quiz, stepsToChoice); await input.check(); await next(quiz, 4 - stepsToChoice);
+    await quiz.getByRole('button', { name: 'Ver mi selección' }).click();
+    await expect(current(quiz, 'use')).toBeVisible();
+    await expect(quiz.locator('[data-quiz-status]')).toContainText(/No encontramos productos.*coincidan/);
+    await expect(quiz.locator('[data-quiz-fallback] a')).toBeVisible();
+    await expect(input).toBeChecked();
     expect(new URL(page.url()).pathname).toBe(route);
   });
 }
+
+test('missing dictionary data remains a configuration error', async ({ page }) => {
+  const quiz = await open(page, configTransform(config => {
+    config.traits = config.traits.filter(row => row.code !== 'matte');
+  }));
+  await start(quiz); await next(quiz, 3); await quiz.locator('input[value="matte"]').check(); await next(quiz, 2);
+  await expect(current(quiz, 'use')).toBeVisible();
+  await expect(quiz.locator('[data-quiz-status]')).toContainText('No pudimos');
+  await expect(quiz.locator('input[value="matte"]')).toBeChecked();
+  await expect(quiz.locator('[data-quiz-fallback] a')).toHaveAttribute('href', '/collections/all');
+  expect(new URL(page.url()).pathname).toBe(route);
+});
 
 test('category change removes the unsupported sun work choice without altering unrelated answers', async ({ page }) => {
   const quiz = await open(page); await start(quiz); await quiz.locator('input[value="optical"]').check(); await next(quiz, 4);

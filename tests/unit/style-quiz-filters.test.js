@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildQuizCollectionURL } from '../../assets/lemoon-style-quiz-filters.js';
+import { buildQuizCollectionURL, QuizNoMatchesError } from '../../assets/lemoon-style-quiz-filters.js';
 import { quizDictionary, quizAvailableFilters } from '../helpers/style-quiz-renderer.mjs';
 
 const config = () => ({ collectionUrl: '/collections/all', dictionaryComplete: true, availableFilters: quizAvailableFilters(), categories: { optical: ['Óptico', 'Ópticos', 'Optical'], sun: ['Solar', 'Solares', 'Lentes de sol', 'Sunglasses'] }, traits: quizDictionary() });
@@ -12,12 +12,12 @@ describe('native collection filter URL contract', () => {
     expect(buildQuizCollectionURL({ shape: [], color: [] }, { ...config(), collectionUrl: '/es-cl/collections/all' })).toBe('/es-cl/collections/all');
   });
   it('repeats native fields for OR values per criterion and keeps independent AND criteria', () => {
-    const query = params({ category: ['optical', 'sun'], shape: ['round', 'cat-eye', 'panto', 'geometric'], material: ['tr90', 'metal'], color: ['black', 'silver'], finish: ['matte', 'glossy'], pattern: ['tortoise'], transparency: ['transparent'], use: ['everyday', 'outdoors'], presence: ['medium'] });
-    expect([...new Set(query.keys())]).toEqual(['filter.p.product_type', 'filter.p.m.custom.frame_shape', 'filter.p.m.custom.frame_material', ...['color', 'finish', 'pattern', 'transparency', 'use', 'presence'].map(axis => `filter.v.m.custom.style_filter_${axis}`)]);
+    const query = params({ category: ['optical', 'sun'], shape: ['round', 'cat-eye', 'panto', 'geometric'], material: ['tr90', 'metal'], color: ['black', 'silver'], finish: ['matte', 'glossy'], pattern: ['tortoise'], transparency: ['transparent'], use: ['everyday', 'outdoors'] });
+    expect([...new Set(query.keys())]).toEqual(['filter.p.product_type', 'filter.p.m.custom.frame_shape', 'filter.p.m.custom.frame_material', ...['color', 'finish', 'pattern', 'transparency', 'use'].map(axis => `filter.v.m.custom.style_filter_${axis}`)]);
     expect(query.getAll('filter.p.product_type')).toEqual(['Óptico', 'Ópticos', 'Optical', 'Solar', 'Solares', 'Lentes de sol', 'Sunglasses']);
     expect(query.getAll('filter.p.m.custom.frame_shape')).toEqual(['redondo', 'ojo de gato', 'pantóstico', 'geométrico']);
     expect(query.getAll('filter.p.m.custom.frame_material')).toEqual(['TR-90', 'metal']);
-    for (const [group, codes] of Object.entries({ color: ['black', 'silver'], finish: ['matte', 'glossy'], pattern: ['tortoise'], transparency: ['transparent'], use: ['everyday', 'outdoors'], presence: ['medium'] })) {
+    for (const [group, codes] of Object.entries({ color: ['black', 'silver'], finish: ['matte', 'glossy'], pattern: ['tortoise'], transparency: ['transparent'], use: ['everyday', 'outdoors'] })) {
       expect(query.getAll(`filter.v.m.custom.style_filter_${group}`)).toEqual(references(group, codes));
     }
     expect([...query.keys()].some(key => /frame_size|style_traits|option.color/.test(key))).toBe(false);
@@ -94,5 +94,26 @@ describe('observed Shopify native form multi-reference regressions', () => {
       ...[nativeIDs.bold, nativeIDs.brown, nativeIDs.light, nativeIDs.neutral].map(id => ['filter.v.m.custom.style_filter_color', id]),
       ...[nativeIDs.matte, nativeIDs.glossy].map(id => ['filter.v.m.custom.style_filter_finish', id]),
     ]);
+  });
+});
+
+describe('catalogues with only native frame filters', () => {
+  const shape = 'filter.v.t.shopify.eyewear-frame-design';
+  const material = 'filter.v.t.shopify.eyewear-frame-material';
+  const aviator = 'gid://shopify/TaxonomyValue/24847';
+  const metal = 'gid://shopify/TaxonomyValue/20389';
+  const settings = () => ({
+    ...config(),
+    availableFilters: [shape, material],
+    nativeFrameFilters: {
+      shape: { param: shape, values: { '\naviador': aviator } },
+      material: { param: material, values: { '\nmetal': metal } },
+    },
+  });
+  it('uses published IDs even when Liquid captured leading whitespace and one OR value is absent', () => {
+    expect([...params({ shape: ['aviator', 'cat-eye'], material: ['metal'] }, settings())]).toEqual([[shape, aviator], [material, metal]]);
+  });
+  it.each([['shape', 'cat-eye'], ['material', 'acetate'], ['transparency', 'transparent']])('reports honest no-results for %s/%s', (axis, value) => {
+    expect(() => buildQuizCollectionURL({ [axis]: [value] }, settings())).toThrow(QuizNoMatchesError);
   });
 });
