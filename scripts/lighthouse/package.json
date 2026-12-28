@@ -6,7 +6,7 @@
     "test": "node --test test/*.test.cjs"
   },
   "dependencies": {
-    "@lhci/cli": "0.13.0",
+    "@lhci/cli": "0.18.0",
     "@shopify/cli": "4.8.5",
     "playwright": "1.63.0",
     "pngjs": "7.0.0",
